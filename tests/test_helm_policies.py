@@ -1006,3 +1006,23 @@ def test_system_cronjobs_define_ttl_seconds_after_finished(
             f"CronJob/{name} must set jobTemplate.spec.ttlSecondsAfterFinished == 86400, "
             f"got {job_spec.get('ttlSecondsAfterFinished')!r}"
         )
+
+
+def test_collab_mcp_sets_admin_emails_for_sso(
+    vinhthang_fleet_default_docs: list[dict[str, Any]],
+) -> None:
+    deps = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "Deployment" and (d.get("metadata") or {}).get("name") == "collab-mcp"
+    ]
+    assert len(deps) == 1, "Expected Deployment/collab-mcp"
+    container = deps[0]["spec"]["template"]["spec"]["containers"][0]
+    assert container.get("image") == "ghcr.io/vinhthang/collab-mcp:v0.9.1"
+
+    env_map = {e.get("name"): e for e in (container.get("env") or [])}
+    assert (env_map.get("TRUST_ADMIN_SSO_HEADER") or {}).get("value") == "true"
+    admin_emails = ((env_map.get("COLLAB_ADMIN_EMAILS") or {}).get("value") or "").strip()
+    parsed = {item.strip().lower() for item in admin_emails.split(",") if item.strip()}
+    assert {"thanghv@gmail.com", "thang.hoang@axon-networks.com"}.issubset(parsed), (
+        f"Deployment/collab-mcp must configure COLLAB_ADMIN_EMAILS when TRUST_ADMIN_SSO_HEADER=true, got {admin_emails!r}"
+    )

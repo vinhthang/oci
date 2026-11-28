@@ -392,10 +392,11 @@ collabMcp:
   existingReviewSecret: "review-server-secrets"
   createSecret: false
   adminToken: ""
+  adminEmails: "thanghv@gmail.com,thang.hoang@axon-networks.com"
   githubToken: ""
   image:
     repository: ghcr.io/vinhthang/collab-mcp
-    tag: v0.9.0
+    tag: v0.9.1
     pullPolicy: IfNotPresent
   resources:
     requests:

@@ -64,6 +64,8 @@ spec:
               value: {{ .Values.collabMcp.reviewServerUrl | default "http://review-server.apps.svc.cluster.local:8765" | quote }}
             - name: TRUST_ADMIN_SSO_HEADER
               value: "true"
+            - name: COLLAB_ADMIN_EMAILS
+              value: {{ .Values.collabMcp.adminEmails | default "thanghv@gmail.com,thang.hoang@axon-networks.com" | quote }}
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:

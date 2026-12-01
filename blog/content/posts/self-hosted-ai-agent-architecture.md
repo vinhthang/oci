@@ -1,12 +1,24 @@
 ---
-title: "Autonomous AI Infrastructure: AnythingLLM, PostgreSQL 18 pgvector, and the Antigravity CLI (agy) System Agent"
-date: 2026-08-24T18:43:00+07:00
+title: 'Autonomous AI Infrastructure: AnythingLLM, PostgreSQL 18 pgvector, and the Antigravity CLI (agy) System Agent'
+description: Wiring AnythingLLM, PostgreSQL 18 pgvector RAG, and the Antigravity CLI system agent into a 24/7 autonomous fleet on ARM64 K3s.
+summary: Combining AnythingLLM, pgvector 0.8.6, nightly cron indexers, and the agy CLI proxy to run persistent AI workflows on OCI ARM64.
+author: Thang Hoang
+date: 2026-08-24 18:43:00+07:00
 draft: false
-tags: ["AI", "LLM", "AnythingLLM", "PostgreSQL", "pgvector", "Antigravity", "DevOps", "Automation"]
-categories: ["Artificial Intelligence", "DevOps"]
-author: "Thang Hoang & Antigravity"
 showToc: true
 TocOpen: true
+categories:
+- Artificial Intelligence
+- DevOps
+tags:
+- AI
+- LLM
+- AnythingLLM
+- PostgreSQL
+- pgvector
+- Antigravity
+- DevOps
+- Automation
 ---
 
 Most self-hosted AI setups stop at running a basic chat UI connected to a remote API. But what if your self-hosted AI wasn't just a conversational bot, but a **fully empowered autonomous system agent** capable of managing your infrastructure, installing command-line tools, debugging services, and querying custom vector databases?

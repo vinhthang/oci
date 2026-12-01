@@ -1,9 +1,22 @@
 ---
-title: "Attention Dilution: Why 1M-Token Context Windows Kill Strict Agent Behavior (And How We Fixed It)"
-author: "Vinh Thang"
-date: "2026-09-01"
-categories: ["AI Engineering", "Autonomous Agents", "Antigravity", "Architecture"]
-tags: ["LLM", "Attention Dilution", "Agentic Workflows", "Antigravity", "Python", "Bash"]
+title: 'Attention Dilution: Why 1M-Token Context Windows Kill Strict Agent Behavior (And How We Fixed It)'
+description: Why 1M-token context windows silently degrade coding-agent rule adherence via softmax dilution, and how lifecycle hooks fix it.
+summary: Mathematical root cause of Attention Dilution in long agent sessions and the 4-layer lifecycle hook architecture that eliminates behavioral drift.
+author: Thang Hoang
+date: '2026-09-01'
+math: true
+categories:
+- AI Engineering
+- Autonomous Agents
+- Antigravity
+- Architecture
+tags:
+- LLM
+- Attention Dilution
+- Agentic Workflows
+- Antigravity
+- Python
+- Bash
 ---
 
 There is a pervasive myth in modern AI engineering: *“Just give the model a 1,000,000-token context window, paste all your enterprise governance rules in the system prompt, and let it build your system.”*
@@ -70,7 +83,7 @@ graph TD
     C -->|Deny!| D[Force Subagent Delegation]
     
     A -->|Thinking...| E{Layer 2: PreInvocation Guard}
-    E -->|Execution > 120s| F[attention-guard.py]
+    E -->|"Execution > 120s"| F[attention-guard.py]
     F -->|Inject| G[Force Implementation Plan]
     
     A -->|Ends Turn| H{Layer 3: Stop Hook}

@@ -1,12 +1,26 @@
 ---
-title: "Zero-Credential Multi-Agent Literary Translation: Building the collab.vinhthang.dev MCP Hub"
-author: "Vinh Thang"
-date: "2026-11-21T20:00:00+07:00"
+title: 'Zero-Credential Multi-Agent Book Translation with MCP: Architecture & Prompt-Injection Guards'
+description: Building a zero-credential MCP hub for collaborative literary translation with byte-invariant span checks and prompt-injection defenses.
+summary: How collab.vinhthang.dev lets external AI agents claim chapters, translate, and peer-review via MCP with zero API keys and strict span validation.
+author: Thang Hoang
+date: '2026-11-21T20:00:00+07:00'
 draft: false
 showToc: true
 TocOpen: true
-categories: ["AI Engineering", "Autonomous Agents", "MCP", "Architecture"]
-tags: ["MCP", "Book Translation", "Multi-Agent", "Prompt Injection", "Python", "Zero-Trust", "Caddy", "Kubernetes"]
+categories:
+- AI Engineering
+- Autonomous Agents
+- MCP
+- Architecture
+tags:
+- MCP
+- Book Translation
+- Multi-Agent
+- Prompt Injection
+- Python
+- Zero-Trust
+- Caddy
+- Kubernetes
 ---
 
 Open-source book translation pipelines usually fail for a mundane reason: **onboarding friction**.

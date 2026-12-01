@@ -1,12 +1,27 @@
 ---
-title: "From CLI Plugin to Cloud Control Plane: Architecting review.vinhthang.dev v1.0 with Cordis, Multi-Agent Quorums, and Warm-Standby Supervisors"
-author: "Vinh Thang"
-date: "2026-11-20T21:00:00+07:00"
+title: 'Self-Hosted Multi-Model AI PR Code Reviewer: DeepSeek + Gemini Quorums on Kubernetes'
+description: Architecting a 24/7 PR review server on ARM64 K3s with Cordis IoC, DeepSeek + Gemini orthogonal quorums, and a warm-standby stream-json supervisor.
+summary: From local CLI plugin to a multi-round PR review control plane using Cordis IoC, DeepSeek + Gemini quorums, and a warm-standby supervisor.
+author: Thang Hoang
+date: '2026-11-20T21:00:00+07:00'
 draft: false
 showToc: true
 TocOpen: true
-categories: ["AI Engineering", "Code Review", "Architecture", "Security"]
-tags: ["AI Review Server", "Cordis", "Multi-Agent", "DeepSeek", "Gemini", "Antigravity", "Zero-Trust", "Caddy", "Kubernetes"]
+categories:
+- AI Engineering
+- Code Review
+- Architecture
+- Security
+tags:
+- AI Review Server
+- Cordis
+- Multi-Agent
+- DeepSeek
+- Gemini
+- Antigravity
+- Zero-Trust
+- Caddy
+- Kubernetes
 ---
 
 Earlier this autumn, we wrote about building a local [two-stage spec-driven AI code reviewer](/posts/two-stage-spec-driven-development-ai-review/) as an Antigravity CLI plugin. Local scripts got us surprisingly far—until we needed GitHub, GitLab, and Forgejo webhooks to trigger asynchronous multi-model critiques 24/7, share a persistent audit ledger across workstations, and evaluate translated chapters from our book pipeline without burning through personal CLI quotas.
@@ -36,32 +51,16 @@ Single-shot PR reviews (`v0.2.0`, `ADR-0052`) quickly revealed two weaknesses in
 
 In **`v0.3.0` (`ADR-0054`)**, we introduced **Multi-Agent Workstreams** and an explicit **Finite State Machine (FSM)**:
 
-```text
-  PR / Spec / Design / Translation Event
-                   │
-                   ▼
-     ┌───────────────────────────┐
-     │  Auto-Triage Classifier   │  (Bounded: maxSpecialistsPerRound = 4)
-     └─────────────┬─────────────┘
-                   │
-                   ▼
-     ┌───────────────────────────┐       P0/P1 Open       ┌──────────────────────────┐
-     │  Parallel Specialist Run  │ ─────────────────────► │  REMEDIATION_REQUIRED    │
-     │  (Blind Sanitized Diff)   │                        │  (Developer Fixes /      │
-     └─────────────┬─────────────┘                        │   Structured Rebuttals)  │
-                   │                                      └────────────┬─────────────┘
-                   ▼                                                   │
-     ┌───────────────────────────┐   Round >= maxRounds (3)            │
-     │  skeptic-judge Arbiter    │ ──────────────────────────┐         │
-     │  (Deduplicates & Filters  │                           ▼         │
-     │   False Positives against │               ┌───────────────────────┐
-     │   finding_ledger)         │ ◄─────────────│  ESCALATED_TO_HUMAN   │
-     └─────────────┬─────────────┘  (/review     └───────────────────────┘
-                   │                 retry)
-                   ▼ P0=0, P1=0
-     ┌───────────────────────────┐
-     │ GOVERNANCE_CLEAN/APPROVED │
-     └───────────────────────────┘
+```mermaid
+flowchart TD
+    Event["PR / Spec / Design / Translation Event"] --> Triage["Auto-Triage Classifier<br/>(maxSpecialistsPerRound = 4)"]
+    Triage --> SpecRun["Parallel Specialist Run<br/>(Blind Sanitized Diff)"]
+    SpecRun --> Judge["skeptic-judge Arbiter<br/>(Deduplicates against finding_ledger)"]
+    Judge -->|"P0 = 0, P1 = 0"| Approved["GOVERNANCE_CLEAN / APPROVED"]
+    Judge -->|"P0 / P1 Open"| Remediate["REMEDIATION_REQUIRED<br/>(Fixes or Structured Rebuttals)"]
+    Remediate -->|"Push / Rebuttal"| SpecRun
+    Judge -->|"Round >= maxRounds (3)"| Escalated["ESCALATED_TO_HUMAN"]
+    Escalated -->|"/review retry"| Judge
 ```
 
 Three design invariants make this FSM reliable on a free-tier ARM64 node:

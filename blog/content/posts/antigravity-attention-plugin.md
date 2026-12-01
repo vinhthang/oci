@@ -1,10 +1,23 @@
 ---
-title: "Under the Hood: How the Antigravity Attention Guard Plugin Enforces Deterministic Agent Governance"
-author: "Vinh Thang"
-date: "2026-09-03"
+title: 'Under the Hood: How the Antigravity Attention Guard Plugin Enforces Deterministic Agent Governance'
+description: Deep dive into deterministic PreToolUse, PreInvocation, and Stop hooks that enforce coding agent rules across multi-turn sessions.
+summary: How the Attention Guard plugin enforces shell-wrapper governance, subagent delegation, and turn budgets using deterministic lifecycle hooks.
+author: Thang Hoang
+date: '2026-09-03'
 draft: false
-categories: ["AI Engineering", "Autonomous Agents", "Architecture", "Open Source"]
-tags: ["Antigravity", "Attention Dilution", "LLM Governance", "Subagents", "Python", "RTK", "Plugins"]
+categories:
+- AI Engineering
+- Autonomous Agents
+- Architecture
+- Open Source
+tags:
+- Antigravity
+- Attention Dilution
+- LLM Governance
+- Subagents
+- Python
+- RTK
+- Plugins
 ---
 
 In our previous discussions on autonomous engineering, we explored the phenomenon of **Attention Dilution**—the silent degradation of instruction-following fidelity as context windows swell past tens of thousands of tokens. While modern frontier models boast context windows of 1M+ tokens, attention mechanisms remain vulnerable to informational entropy. As terminal logs, stack traces, and code diffs accumulate, system prompt constraints drift out of the model's active attention focus.

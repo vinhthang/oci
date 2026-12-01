@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" role="img" aria-label="AGY Usage Monitor Read-Only MCP App Telemetry Architecture">
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="430" rx="16" fill="#0b1120" stroke="#334155" stroke-width="1.5"/>
+  <text x="28" y="38" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">AGY Usage Monitor — Read-Only Local Telemetry &amp; MCP App Architecture</text>
+  <text x="28" y="58" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="12">Zero app.asar patching • Zero localhost HTTP ports • Zero Electron CDP injection • Pure Node.js &gt;= 22.18</text>
+
+  <!-- Left Column: Read-Only Local Telemetry Sources -->
+  <rect x="24" y="82" width="272" height="320" rx="12" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="40" y="106" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Read-Only Local Sources</text>
+
+  <rect x="38" y="120" width="244" height="58" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="142" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">conversation_summaries.db</text>
+  <text x="50" y="160" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">node:sqlite readOnly + PRAGMA query_only</text>
+
+  <rect x="38" y="188" width="244" height="62" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="210" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">hub_*.json Loopback RPC</text>
+  <text x="50" y="227" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">127.0.0.1 RetrieveUserQuotaSummary</text>
+  <text x="50" y="241" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">&amp; GetCascadeTrajectory (non-loopback refused)</text>
+
+  <rect x="38" y="260" width="244" height="58" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="282" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">transcript.jsonl Fallback</text>
+  <text x="50" y="300" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">16 MB tail-capped JSONL step parser</text>
+
+  <rect x="38" y="328" width="244" height="60" rx="8" fill="url(#card)" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="50" y="350" fill="#fcd34d" font-family="ui-monospace, monospace" font-size="12" font-weight="700">language_server &amp; cli-*.log</text>
+  <text x="50" y="368" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Incremental byte-offset Safety &amp; 429 tailer</text>
+
+  <!-- Center Column: Clean-Room Core Engine -->
+  <rect x="330" y="82" width="280" height="320" rx="12" fill="url(#card)" stroke="#a78bfa" stroke-width="2"/>
+  <text x="348" y="108" fill="#c4b5fd" font-family="ui-monospace, monospace" font-size="13" font-weight="700">Clean-Room Core Engine</text>
+
+  <rect x="346" y="124" width="248" height="80" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="145" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Dual-Window Quota Pacing</text>
+  <text x="358" y="164" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• 5h &amp; Weekly pools (Gemini 4 / Claude / GPT)</text>
+  <text x="358" y="180" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• Proto3 0.0 guard + burn runway</text>
+  <text x="358" y="195" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• Stale offline fallback: quota-cache.json</text>
+
+  <rect x="346" y="214" width="248" height="86" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="235" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">5-Bucket Context X-Ray</text>
+  <text x="358" y="254" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• 200k long-context 2x cliff watermark</text>
+  <text x="358" y="270" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• KV-Cache TTL countdown (90s / 120s / 180s)</text>
+  <text x="358" y="286" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• Deterministic /compact break-even turns</text>
+
+  <rect x="346" y="310" width="248" height="76" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="331" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Multi-Model Cost &amp; Cache Rollup</text>
+  <text x="358" y="350" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• ledger-cache.json v4 (last 500 sessions)</text>
+  <text x="358" y="366" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• Optional pricing.json overrides</text>
+
+  <!-- Right Column: Zero-Context-Bloat Surfaces -->
+  <rect x="644" y="82" width="252" height="170" rx="12" fill="url(#card)" stroke="#10b981" stroke-width="2"/>
+  <text x="660" y="108" fill="#10b981" font-family="ui-monospace, monospace" font-size="13" font-weight="700">Native MCP App (postMessage)</text>
+  <text x="660" y="130" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">ui://agy-usage-monitor/app.html</text>
+  <text x="660" y="150" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• aux_pane, global &amp; Remote Web</text>
+  <text x="660" y="168" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• 1 model tool: open_usage_monitor</text>
+  <text x="660" y="186" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• App-only RPC: visibility: ["app"]</text>
+  <text x="660" y="204" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">  (app_get_snapshot, export_handoff)</text>
+  <text x="660" y="226" fill="#34d399" font-family="ui-monospace, monospace" font-size="11">Live title: 4h 15m 92% · Wk 50%</text>
+
+  <rect x="644" y="268" width="252" height="134" rx="12" fill="url(#card)" stroke="#10b981" stroke-width="2"/>
+  <text x="660" y="294" fill="#10b981" font-family="ui-monospace, monospace" font-size="13" font-weight="700">Opt-In agy CLI &amp; --audit</text>
+  <text x="660" y="315" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">dist/cli-statusline.mjs</text>
+  <text x="660" y="335" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• --print-config (manual merge only)</text>
+  <text x="660" y="353" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• Active-family quota routing</text>
+  <text x="660" y="371" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• --audit: P50/P90 first-edit context</text>
+  <text x="660" y="388" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">  &amp; cold-cache USD penalty</text>
+
+  <!-- Connecting Arrows -->
+  <line x1="296" y1="149" x2="326" y2="149" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <line x1="296" y1="219" x2="326" y2="219" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <line x1="296" y1="289" x2="326" y2="289" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <line x1="296" y1="358" x2="326" y2="358" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <line x1="610" y1="168" x2="640" y2="168" stroke="#10b981" stroke-width="2" marker-end="url(#arr-green)"/>
+  <line x1="610" y1="336" x2="640" y2="336" stroke="#10b981" stroke-width="2" marker-end="url(#arr-green)"/>
+</svg>

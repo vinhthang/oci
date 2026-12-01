@@ -1,12 +1,26 @@
 ---
-title: "Coordinating Multi-Workstation Coding Agents at $0/Month: Our Rootless Forgejo Control Plane on git.vinhthang.dev"
-author: "Thang Hoang & Antigravity"
-date: "2026-11-22T19:00:00+07:00"
+title: Running Rootless Forgejo + PostgreSQL 18 on Free-Tier ARM64 K3s for Multi-Agent GitOps
+description: Deploying rootless Forgejo on ARM64 K3s with PostgreSQL 18, branch protection, and automated AI code-review auto-merge at $0/month.
+summary: Using rootless Forgejo on arm10 as a zero-cost Git control plane where multi-workstation coding agents coordinate via protected PRs and worktrees.
+author: Thang Hoang
+date: '2026-11-22T19:00:00+07:00'
 draft: false
 showToc: true
 TocOpen: true
-categories: ["DevOps", "AI Engineering", "GitOps", "Security"]
-tags: ["Forgejo", "Git", "Multi-Agent", "Kubernetes", "Worktrees", "Code Review", "PostgreSQL", "Always Free"]
+categories:
+- DevOps
+- AI Engineering
+- GitOps
+- Security
+tags:
+- Forgejo
+- Git
+- Multi-Agent
+- Kubernetes
+- Worktrees
+- Code Review
+- PostgreSQL
+- Always Free
 ---
 
 Once you start running multiple AI coding agents—Antigravity, Claude, Codex, Qoder—across separate physical workstations on the same codebase, **Git becomes your distributed consensus bus**.

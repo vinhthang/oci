@@ -1,12 +1,24 @@
 ---
-title: "Supercharging Self-Hosted Cloud Uploads: How Cloudflare WARP Turbocharges File Ingestion"
-date: 2026-08-24T19:14:00+07:00
+title: 'Supercharging Self-Hosted Cloud Uploads: How Cloudflare WARP Turbocharges File Ingestion'
+description: Fixing slow international cloud uploads to Tokyo VMs by tunneling through Cloudflare WARP, cutting 3 GB upload times by over 5x.
+summary: Real-world benchmarks showing how Cloudflare WARP Anycast routing eliminates cross-Pacific packet loss when uploading large files to OCI Tokyo.
+author: Thang Hoang
+date: 2026-08-24 19:14:00+07:00
 draft: false
-tags: ["Cloudflare", "WARP", "Networking", "DevOps", "Self-Hosting", "FileBrowser", "Performance", "Caddy"]
-categories: ["Networking & Performance", "Cloud Infrastructure"]
-author: "Thang Hoang & Antigravity"
 showToc: true
 TocOpen: true
+categories:
+- Networking & Performance
+- Cloud Infrastructure
+tags:
+- Cloudflare
+- WARP
+- Networking
+- DevOps
+- Self-Hosting
+- FileBrowser
+- Performance
+- Caddy
 ---
 
 One of the most frustrating bottlenecks in self-hosting is **uploading large files to overseas cloud servers**. 

@@ -1,0 +1,60 @@
+{{- $related := site.RegularPages.Related . | first 3 -}}
+{{- if $related }}
+<section class="related-posts-box" aria-label="Related articles">
+  <h3>Related Engineering Deep-Dives</h3>
+  <ul class="related-posts-list">
+    {{- range $related }}
+    <li>
+      <a href="{{ .Permalink }}">{{ .Title }}</a>
+      <span class="related-post-meta">{{ .ReadingTime }} min read · {{ or .Description .Summary | plainify | truncate 120 }}</span>
+    </li>
+    {{- end }}
+  </ul>
+</section>
+{{- end }}
+
+<section class="subscribe-cta-box" aria-label="Follow and explore">
+  <h3>Follow &amp; Explore Live Lab</h3>
+  <p style="margin:0;color:var(--secondary);font-size:0.92rem;">Subscribe via RSS for infrastructure benchmarks, Kubernetes post-mortems, and multi-agent architecture notes, or inspect the live cluster.</p>
+  <div class="subscribe-cta-links">
+    <a href="/index.xml">RSS Feed</a>
+    <a href="https://github.com/vinhthang" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="https://status.vinhthang.dev" target="_blank" rel="noopener noreferrer">Live Fleet Status</a>
+    <a href="/archives/">All Articles</a>
+  </div>
+</section>
+
+{{- if .Page.Store.Get "hasMermaid" }}
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+  const nodes = Array.from(document.querySelectorAll("pre.mermaid"));
+  nodes.forEach((el) => {
+    if (!el.dataset.mermaidSrc) {
+      el.dataset.mermaidSrc = el.textContent;
+    }
+  });
+
+  async function renderMermaidForTheme() {
+    const isDark = document.documentElement.dataset.theme === "dark";
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: isDark ? "dark" : "neutral",
+      securityLevel: "loose"
+    });
+    nodes.forEach((el) => {
+      el.removeAttribute("data-processed");
+      el.textContent = el.dataset.mermaidSrc;
+    });
+    await mermaid.run({ nodes });
+  }
+
+  await renderMermaidForTheme();
+  const toggleBtn = document.getElementById("theme-toggle");
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      setTimeout(() => { void renderMermaidForTheme(); }, 20);
+    });
+  }
+</script>
+{{- end }}

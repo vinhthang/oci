@@ -1,12 +1,27 @@
 ---
-title: "Building an Ultra-Lightweight Cloud-Native Observability & Analytics Stack: Metrics, Logs, Traces & Status on OCI"
-date: 2026-08-24T23:35:00+07:00
+title: 'Building an Ultra-Lightweight Cloud-Native Observability & Analytics Stack: Metrics, Logs, Traces & Status on OCI'
+description: Replacing Prometheus and Loki with VictoriaMetrics, VictoriaLogs, Vector, OpenTelemetry, and Grafana 11 in under 250 MB RAM on K3s.
+summary: Full metrics, logs, traces, and synthetic uptime monitoring on Always Free K3s using VictoriaMetrics, VictoriaLogs, Vector, and Grafana 11.
+author: Thang Hoang
+date: 2026-08-24 23:35:00+07:00
 draft: false
-tags: ["Observability", "OpenTelemetry", "VictoriaMetrics", "VictoriaLogs", "Grafana", "Kubernetes", "Umami", "DevOps", "PostgreSQL", "Architecture"]
-categories: ["Cloud Architecture", "Observability", "DevOps"]
-author: "Thang Hoang & Antigravity"
 showToc: true
 TocOpen: true
+categories:
+- Cloud Architecture
+- Observability
+- DevOps
+tags:
+- Observability
+- OpenTelemetry
+- VictoriaMetrics
+- VictoriaLogs
+- Grafana
+- Kubernetes
+- Umami
+- DevOps
+- PostgreSQL
+- Architecture
 ---
 
 Running a complex fleet of microservices—spanning AI document assistants, vector databases, lossless audio streamers, private DNS resolvers, and astronomical APIs—demands complete, real-time visibility. But traditional enterprise observability suites (Elasticsearch, heavy Prometheus clusters, DataDog) frequently devour gigabytes of memory and CPU cycles just to monitor a small infrastructure.

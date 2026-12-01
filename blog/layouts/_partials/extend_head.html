@@ -1,0 +1,78 @@
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!-- Umami Privacy-Friendly Analytics -->
+<script defer src="https://analytics.vinhthang.dev/script.js" data-website-id="d68a27d2-7c82-411a-9f4a-89a11707297e"></script>
+{{- if .Params.math }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+  onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}]});"></script>
+{{- end }}
+<style>
+  .mermaid-diagram {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--entry);
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mermaid-diagram pre.mermaid {
+    margin: 0;
+    background: transparent;
+    border: 0;
+    font-family: inherit;
+  }
+  .mermaid-diagram svg {
+    max-width: 100%;
+    height: auto;
+  }
+  .post-content img {
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .related-posts-box,
+  .subscribe-cta-box {
+    margin-top: 2rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--entry);
+  }
+  .related-posts-box h3,
+  .subscribe-cta-box h3 {
+    margin: 0 0 0.75rem 0;
+    font-size: 1.05rem;
+  }
+  .related-posts-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .related-posts-list li a {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .related-post-meta {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--secondary);
+    margin-top: 0.2rem;
+  }
+  .subscribe-cta-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.6rem;
+    font-size: 0.92rem;
+  }
+  .subscribe-cta-links a {
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--code-bg);
+  }
+</style>

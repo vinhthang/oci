@@ -1,12 +1,26 @@
 ---
-title: "AI Incident Commander v0.5: Diagnostic-First Soak, Sandboxed Runtime Isolation, and Human-Gated Autonomous SRE"
-author: "Thang Hoang & Antigravity"
-date: "2026-11-23T09:30:00+07:00"
+title: 'Autonomous Kubernetes Incident Response Without Hallucinated Rollbacks: Diagnostic Soak & Sandboxed SRE'
+description: How we fixed 9 production AI SRE bugs using a 60s diagnostic soak, drift-aware Helm pre-checks, sandboxed CLI auth, and human-gated PRs.
+summary: Lessons from running an autonomous Kubernetes SRE agent for 3 months—eliminating false-positive PR churn with a 60s soak gate and human-gated merges.
+author: Thang Hoang
+date: '2026-11-23T09:30:00+07:00'
 draft: false
 showToc: true
 TocOpen: true
-categories: ["Artificial Intelligence", "DevOps", "Observability", "SRE"]
-tags: ["AI Incident Commander", "SRE", "Kubernetes", "Helm", "Grafana", "OpenTelemetry", "Antigravity", "Incident Response"]
+categories:
+- Artificial Intelligence
+- DevOps
+- Observability
+- SRE
+tags:
+- AI Incident Commander
+- SRE
+- Kubernetes
+- Helm
+- Grafana
+- OpenTelemetry
+- Antigravity
+- Incident Response
 ---
 
 Three months ago, we introduced [**AI Incident Commander (`v0.1`)**](/posts/ai-incident-commander/)—a Go service sitting inside our K3s `system` namespace that catches firing Grafana 11 alerts, inspects cluster state, and opens automated remediation pull requests via the Antigravity CLI (`agy`).

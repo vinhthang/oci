@@ -1,12 +1,24 @@
 ---
-title: "Architecting a Multi-Node Hybrid K3s Kubernetes Fleet on Oracle Cloud Always Free"
-date: 2026-08-24T18:40:00+07:00
+title: Architecting a Multi-Node Hybrid K3s Kubernetes Fleet on Oracle Cloud Always Free
+description: Unifying OCI ARM64 Ampere and AMD64 Micro nodes into a multi-architecture K3s cluster with PostgreSQL 18, pgvector, SSO, and GitOps.
+summary: Architecture of a 3-node multi-architecture K3s fleet on Oracle Cloud Always Free with nodeSelectors, OAuth2-Proxy SSO, and private VCN isolation.
+author: Thang Hoang
+date: 2026-08-24 18:40:00+07:00
 draft: false
-tags: ["Kubernetes", "K3s", "Oracle Cloud", "DevOps", "Terraform", "PostgreSQL", "AI", "Architecture"]
-categories: ["Cloud Architecture", "DevOps"]
-author: "Thang Hoang & Antigravity"
 showToc: true
 TocOpen: true
+categories:
+- Cloud Architecture
+- DevOps
+tags:
+- Kubernetes
+- K3s
+- Oracle Cloud
+- DevOps
+- Terraform
+- PostgreSQL
+- AI
+- Architecture
 ---
 
 How do you turn 3 separate Always Free cloud virtual machines into a resilient, production-grade, multi-architecture Kubernetes cluster capable of running high-performance relational databases, AI vector stores, lossless music streaming, and personal cloud storage?
@@ -16,6 +28,8 @@ In this post, I will break down the complete architecture of our newly deployed 
 ---
 
 ## 🏛️ The 3-Node Cluster Topology
+
+![Multi-Cloud K3s & Dual-Edge Architecture](/images/diagrams/multi-cloud-fleet.svg)
 
 Oracle Cloud's Always Free tier offers an incredible set of compute resources:
 - **2x AMD64 E2.1.Micro instances** (1 OCPU, 1 GB RAM each)

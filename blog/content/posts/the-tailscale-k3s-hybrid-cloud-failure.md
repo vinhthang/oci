@@ -1,12 +1,23 @@
 ---
-title: "The Failure and Rollback of a Tailscale-Powered Hybrid K3s Cluster"
-date: 2026-08-30T19:30:00+07:00
+title: The Failure and Rollback of a Tailscale-Powered Hybrid K3s Cluster
+description: Engineering post-mortem on why bridging external K3s worker nodes over Tailscale caused overlay cascades, Flannel instability, and rollback.
+summary: Post-mortem of a failed hybrid K3s expansion over Tailscale—MTU fragmentation, control-plane timeouts, taint isolation, and clean rollback.
+author: Thang Hoang
+date: 2026-08-30 19:30:00+07:00
 draft: false
-tags: ["Kubernetes", "K3s", "Tailscale", "Oracle Cloud", "WireGuard", "Networking", "Post-Mortem"]
-categories: ["DevOps", "Cloud Architecture"]
-author: "Thang Hoang"
 showToc: true
 TocOpen: true
+categories:
+- DevOps
+- Cloud Architecture
+tags:
+- Kubernetes
+- K3s
+- Tailscale
+- Oracle Cloud
+- WireGuard
+- Networking
+- Post-Mortem
 ---
 
 # The Ambition: A Hybrid-Cloud K3s Cluster

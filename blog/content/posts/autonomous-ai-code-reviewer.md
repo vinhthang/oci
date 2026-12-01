@@ -1,10 +1,18 @@
 ---
-title: "Building an Autonomous AI Code Reviewer: Lessons in Prompt Injection and Orchestration"
-date: 2026-09-05T23:50:00+07:00
+title: 'Building an Autonomous AI Code Reviewer: Lessons in Prompt Injection and Orchestration'
+description: Hardening an autonomous multi-model code reviewer against prompt injection in diffs, commit messages, and untrusted PR payloads.
+summary: Post-mortem and security lessons from letting a multi-model AI code reviewer audit itself—and defending against diff-embedded prompt injection.
+author: Thang Hoang
+date: 2026-09-05 23:50:00+07:00
 draft: false
-tags: ["AI", "Code Review", "Prompt Injection", "Multi-Agent", "Software Architecture"]
-categories: ["Engineering"]
-author: "Vinh Thang"
+categories:
+- Engineering
+tags:
+- AI
+- Code Review
+- Prompt Injection
+- Multi-Agent
+- Software Architecture
 ---
 
 What happens when you unleash a highly autonomous, multi-model AI agent to peer-review its own codebase? 

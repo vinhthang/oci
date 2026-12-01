@@ -1,13 +1,24 @@
 ---
-title: "🌐 Expanding to Multi-Cloud: Provisioning Oracle Linux 10 on Google Cloud's $0 Always Free Tier & Joining K3s"
-date: 2026-08-27T19:45:00+07:00
+title: '🌐 Expanding to Multi-Cloud: Provisioning Oracle Linux 10 on Google Cloud''s $0 Always Free Tier & Joining K3s'
+description: Joining a GCP Always Free e2-micro (Oracle Linux 10) node to an OCI K3s cluster over WireGuard, plus ARM64 vs x86_64 vs M1 benchmarks.
+summary: 'Cross-cloud K3s tutorial: hardening Oracle Linux 10 on GCP e2-micro, bridging OCI and GCP over WireGuard, and benchmarking ARM64 vs x86_64.'
+author: Thang Hoang
+date: 2026-08-27 19:45:00+07:00
 draft: false
-tags: ["Google Cloud", "Oracle Linux", "K3s", "Kubernetes", "Multi-Cloud", "DevOps", "Benchmarking", "Always Free"]
-categories: ["Cloud Infrastructure"]
-author: "Thang Hoang"
 showToc: true
 TocOpen: true
 weight: 1
+categories:
+- Cloud Infrastructure
+tags:
+- Google Cloud
+- Oracle Linux
+- K3s
+- Kubernetes
+- Multi-Cloud
+- DevOps
+- Benchmarking
+- Always Free
 ---
 
 Why settle for one free cloud provider when you can build an automated, resilient **multi-cloud Kubernetes cluster across Oracle Cloud (OCI) and Google Cloud Platform (GCP)** — completely for **$0/month**?
@@ -26,19 +37,19 @@ Our fleet previously lived entirely in OCI Tokyo. Adding **`gce10`** in GCP Iowa
 
 ```mermaid
 flowchart TD
-    subgraph OCI APAC Region [Oracle Cloud Infrastructure - Tokyo]
+    subgraph OCI_APAC["Oracle Cloud Infrastructure - Tokyo"]
         AMD10["amd10 (OCI AMD 1GB)<br>• Caddy Ingress Gateway<br>• Public IPv4: 152.70.101.162<br>• Google SSO Forward-Auth & WireGuard Hub"]
         AMD11["amd11 (OCI AMD 1GB • K3s Worker)<br>• Pod CIDR: 10.42.1.0/24<br>• Navidrome, VietCalendar, FileBrowser"]
         ARM10["arm10 (OCI Ampere ARM 10GB • K3s Master)<br>• Pod CIDR: 10.42.0.0/24<br>• PostgreSQL 18 + pgvector, VictoriaMetrics"]
     end
 
-    subgraph GCP US-Central Region [Google Cloud Platform - Iowa]
+    subgraph GCP_US["Google Cloud Platform - Iowa"]
         GCE10["gce10 (GCP e2-micro 1GB • K3s Worker)<br>• Pod CIDR: 10.42.2.0/24 (Flannel over WireGuard)<br>• Public IPv4: 136.111.37.17<br>• Vector Log Shipper & US Edge Bridge"]
     end
 
     AMD10 <-->|Internal VCN| ARM10
     AMD10 <-->|Internal VCN| AMD11
-    GCE10 <-->|WireGuard Mesh wg0 (10.10.0.4 <-> 10.10.0.1)| AMD10
+    GCE10 <-->|"WireGuard Mesh wg0 (10.10.0.4 - 10.10.0.1)"| AMD10
     GCE10 <-->|Cross-Cloud Flannel vxlan / Pod Routing| ARM10
 ```
 

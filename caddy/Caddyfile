@@ -54,8 +54,13 @@ auth.vinhthang.dev {
     }
 }
 
-# 3. Primary Tech Blog (Hugo PaperMod Static Site)
-vinhthang.dev, blog.vinhthang.dev {
+# 3. Primary Tech Blog (Hugo PaperMod Static Site + Canonical Redirect)
+blog.vinhthang.dev {
+    import security_headers
+    redir https://vinhthang.dev{uri} permanent
+}
+
+vinhthang.dev {
     import security_headers
     root * /opt/hugo-blog/public
     file_server

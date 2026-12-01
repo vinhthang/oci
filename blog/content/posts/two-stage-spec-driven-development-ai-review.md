@@ -1,10 +1,23 @@
 ---
-title: "Spec-Driven Development for Autonomous Agents: Inside the AI Review Plugin's Two-Stage Architecture"
-author: "Vinh Thang"
-date: "2026-09-23T00:30:00+07:00"
+title: 'Spec-Driven Development for Autonomous Agents: Inside the AI Review Plugin''s Two-Stage Architecture'
+description: 'Preventing AI coding drift with two-stage spec-driven development: orthogonal DeepSeek + Gemini spec review before writing any code.'
+summary: Inside a two-stage spec-driven workflow where AI agents write 5-document specs and pass adversarial multi-model reviews prior to coding.
+author: Thang Hoang
+date: '2026-09-23T00:30:00+07:00'
 draft: false
-categories: ["AI Engineering", "Code Review", "Architecture", "Software Engineering"]
-tags: ["Spec-Driven Development", "AI Review", "DeepSeek", "WorkBuddy", "Ray Dalio", "Agent Governance", "Antigravity"]
+categories:
+- AI Engineering
+- Code Review
+- Architecture
+- Software Engineering
+tags:
+- Spec-Driven Development
+- AI Review
+- DeepSeek
+- WorkBuddy
+- Ray Dalio
+- Agent Governance
+- Antigravity
 ---
 
 When software engineers collaborate with autonomous AI coding agents, the default workflow is almost always **chat-and-code**: describe a feature in natural language, watch the model propose a code diff, test it, and iterate.

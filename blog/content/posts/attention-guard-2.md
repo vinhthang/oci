@@ -1,11 +1,20 @@
-+++
-title = "Securing Agentic Orchestration: Building the Attention Guard 2.0 State Machine"
-date = "2026-09-05T14:00:00+07:00"
-draft = false
-tags = ["Antigravity", "AI Agents", "Security", "State Machines", "Architecture"]
-categories = ["Engineering", "AI"]
-author = "Vinh Thang"
-+++
+---
+title: 'Securing Agentic Orchestration: Building the Attention Guard 2.0 State Machine'
+description: Rebuilding Attention Guard around an atomic SQLite-backed finite state machine for strict, tamper-resistant multi-agent orchestration.
+summary: Replacing brittle boolean flags with a deterministic SQLite state machine that bounds subagent recursion, execution timers, and shell mutations.
+author: Thang Hoang
+date: '2026-09-05T14:00:00+07:00'
+draft: false
+categories:
+- Engineering
+- AI
+tags:
+- Antigravity
+- AI Agents
+- Security
+- State Machines
+- Architecture
+---
 
 As autonomous AI agents evolve from isolated chatbots into orchestrators of complex, multi-pass software engineering tasks, the boundaries of execution become critical. In the **Antigravity** ecosystem, we rely heavily on specialized subagents—like `DeepCoder` and `DeepInvestigator`—to autonomously navigate codebases, test hypotheses, and execute shell commands. 
 

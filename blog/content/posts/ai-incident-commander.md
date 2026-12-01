@@ -1,12 +1,22 @@
 ---
-title: "Meet the AI Incident Commander: Autonomous SRE for Kubernetes"
-date: 2026-08-31T00:43:00+07:00
+title: 'Meet the AI Incident Commander: Autonomous SRE for Kubernetes'
+description: Event-driven Go SRE agent on K3s that receives Grafana alerts, triages pods and logs, and opens verified GitOps remediation PRs.
+summary: 'Architecture of AI Incident Commander: turning Grafana 11 alerts on K3s into root-cause diagnostics and automated GitOps pull requests.'
+author: Thang Hoang
+date: 2026-08-31 00:43:00+07:00
 draft: false
-tags: ["AI", "LLM", "Kubernetes", "SRE", "GitOps", "Incident Response"]
-categories: ["Artificial Intelligence", "DevOps"]
-author: "Thang Hoang & Antigravity"
 showToc: true
 TocOpen: true
+categories:
+- Artificial Intelligence
+- DevOps
+tags:
+- AI
+- LLM
+- Kubernetes
+- SRE
+- GitOps
+- Incident Response
 ---
 
 # SYSTEM: AI-INCIDENT-COMMANDER

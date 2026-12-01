@@ -1,10 +1,19 @@
 ---
-title: "🚀 Welcome to my Self-Hosted Cloud on Oracle Always Free"
-date: 2026-08-21T00:18:00+07:00
+title: 🚀 Welcome to my Self-Hosted Cloud on Oracle Always Free
+description: 'Introduction to vinhthang.dev: self-hosted engineering notes on Hugo, Caddy, AdGuard DoT, Rust APIs, and Always Free cloud infrastructure.'
+summary: Kickoff post introducing the vinhthang.dev engineering blog—served directly by Caddy on Oracle Linux 10 Always Free infrastructure.
+author: Thang Hoang
+date: 2026-08-21 00:18:00+07:00
 draft: false
-tags: ["Oracle Cloud", "Self-Hosted", "Hugo", "DevOps"]
-author: "Thang Hoang"
 showToc: true
+categories:
+- Cloud Infrastructure
+- Self-Hosting
+tags:
+- Oracle Cloud
+- Self-Hosted
+- Hugo
+- DevOps
 ---
 
 Welcome to my personal tech blog!

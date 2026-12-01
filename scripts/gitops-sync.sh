@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+GCE_HOST="${GCE_HOST:-35.209.149.46}"
+GCE_SSH_OPTS=(-o "HostName=${GCE_HOST}")
+
 echo "=================================================="
 echo "🚀 Multi-Cloud Fleet Helm & GitOps Synchronizer"
 echo "=================================================="
@@ -8,17 +11,18 @@ echo "=================================================="
 echo "📦 1. Upgrading entire fleet via Helm Chart (charts/vinhthang-fleet)..."
 helm upgrade --install fleet ./charts/vinhthang-fleet -n default --kube-context oci-k3s --no-hooks
 
-echo "📝 2. Synchronizing Blog & Analytics Tracker to Edge Gateway (amd10)..."
-ssh amd10 "mkdir -p /opt/hugo-blog/content/posts /opt/hugo-blog/layouts/partials"
-rsync -avz blog/content/posts/ amd10:/opt/hugo-blog/content/posts/
-rsync -avz blog/layouts/ amd10:/opt/hugo-blog/layouts/
+echo "📝 2. Synchronizing Blog, Layouts, Static Assets & Tracker to Edge Gateway (amd10)..."
+ssh amd10 "mkdir -p /opt/hugo-blog/content/posts /opt/hugo-blog/layouts /opt/hugo-blog/static"
+rsync -avz --delete blog/content/ amd10:/opt/hugo-blog/content/
+rsync -avz --delete blog/layouts/ amd10:/opt/hugo-blog/layouts/
+rsync -avz --delete blog/static/ amd10:/opt/hugo-blog/static/
 scp blog/hugo.toml amd10:/opt/hugo-blog/hugo.toml
 
 echo "🔨 3. Rebuilding Hugo Static Site on amd10 (Tokyo Edge)..."
 ssh amd10 "cd /opt/hugo-blog && hugo --minify"
 
 echo "🌍 4. Synchronizing Built Static Blog to gce10 (US-Central Edge)..."
-ssh amd10 "tar -czf - -C /opt/hugo-blog public" | ssh gce10 "tar -xzf - -C /opt/hugo-blog"
+ssh amd10 "tar -czf - -C /opt/hugo-blog public" | ssh "${GCE_SSH_OPTS[@]}" gce10 "tar -xzf - -C /opt/hugo-blog"
 
 echo "🌐 5. Synchronizing Declarative Caddyfile to Edge Gateways (amd10 + gce10)..."
 # NOTE: Do NOT use the caddy CLI reload subcommand on amd10 or gce10 — the global
@@ -32,8 +36,8 @@ ssh amd10 "
   sudo cp /tmp/Caddyfile /etc/caddy/Caddyfile
   curl -fsS -X POST http://127.0.0.1:2019/load -H 'Content-Type: text/caddyfile' --data-binary @/etc/caddy/Caddyfile
 "
-scp caddy/Caddyfile gce10:/tmp/Caddyfile
-ssh gce10 "
+scp "${GCE_SSH_OPTS[@]}" caddy/Caddyfile gce10:/tmp/Caddyfile
+ssh "${GCE_SSH_OPTS[@]}" gce10 "
   set -e
   /usr/bin/caddy validate --config /tmp/Caddyfile --adapter caddyfile
   sudo cp /tmp/Caddyfile /etc/caddy/Caddyfile

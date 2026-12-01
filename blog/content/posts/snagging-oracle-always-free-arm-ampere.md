@@ -1,12 +1,24 @@
 ---
-title: "How to Snag the Elusive Oracle Cloud Always Free ARM64 Ampere A1 Instance"
-date: 2026-08-24T18:45:00+07:00
+title: How to Snag the Elusive Oracle Cloud Always Free ARM64 Ampere A1 Instance
+description: Working Python OCI SDK provisioner script with exponential backoff to bypass Out of host capacity errors and claim Always Free ARM64.
+summary: Why manual OCI Ampere A1 creation fails and the exact Python OCI SDK polling script used to secure a 4 OCPU / 24 GB Always Free ARM64 VM.
+author: Thang Hoang
+date: 2026-08-24 18:45:00+07:00
 draft: false
-tags: ["Oracle Cloud", "OCI", "ARM64", "Ampere A1", "Python", "DevOps", "Automation", "Always Free"]
-categories: ["Cloud Infrastructure", "DevOps"]
-author: "Thang Hoang & Antigravity"
 showToc: true
 TocOpen: true
+categories:
+- Cloud Infrastructure
+- DevOps
+tags:
+- Oracle Cloud
+- OCI
+- ARM64
+- Ampere A1
+- Python
+- DevOps
+- Automation
+- Always Free
 ---
 
 If you have ever tried to launch an **ARM64 Ampere A1 Flex** compute instance on **Oracle Cloud Infrastructure (OCI) Always Free**, you have almost certainly encountered this dreaded error message:

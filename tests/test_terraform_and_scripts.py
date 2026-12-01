@@ -123,6 +123,13 @@ def test_shell_scripts_syntax_and_policies() -> None:
     assert gitops_sync.count("127.0.0.1:2019/load") >= 2, (
         "scripts/gitops-sync.sh must reload Caddy via 127.0.0.1:2019/load on both amd10 and gce10"
     )
+    for required_sync_path in ("blog/content/", "blog/layouts/", "blog/static/"):
+        assert required_sync_path in gitops_sync, (
+            f"scripts/gitops-sync.sh must sync {required_sync_path} to amd10"
+        )
+    assert "35.209.149.46" in gitops_sync, (
+        "scripts/gitops-sync.sh must target gce10 static IP 35.209.149.46"
+    )
 
     indexer = (REPO_ROOT / "scripts" / "trigger-gemini-indexer.sh").read_text(encoding="utf-8")
     assert "set -euo pipefail" in indexer, (

@@ -1,13 +1,24 @@
 ---
-title: "🛠️ Building a Production-Grade Home Cloud on Oracle's $0 Always Free Tier"
-date: 2026-08-21T00:21:00+07:00
+title: 🛠️ Building a Production-Grade Home Cloud on Oracle's $0 Always Free Tier
+description: Turning an Oracle Cloud 1 GB AMD Micro VM into a production personal cloud with Caddy SSL, AdGuard DoT, Rust APIs, Navidrome, and Hugo.
+summary: End-to-end blueprint for reclaiming 448 MB crashkernel RAM and running Caddy, AdGuard DoT, VietCalendar, Navidrome, FileBrowser, and Hugo for $0/mo.
+author: Thang Hoang
+date: 2026-08-21 00:21:00+07:00
 draft: false
-tags: ["Oracle Cloud", "DevOps", "Self-Hosted", "Rust", "AdGuard", "Docker", "Terraform", "Hugo"]
-categories: ["Cloud Infrastructure"]
-author: "Thang Hoang"
 showToc: true
 TocOpen: true
 weight: 1
+categories:
+- Cloud Infrastructure
+tags:
+- Oracle Cloud
+- DevOps
+- Self-Hosted
+- Rust
+- AdGuard
+- Docker
+- Terraform
+- Hugo
 ---
 
 What can you actually run on a **$0/month Always Free cloud server**?
@@ -22,7 +33,7 @@ In this post, I document the end-to-end journey of turning an Oracle Cloud **1 G
 graph TD
     Internet["🌐 Internet / Home Network / Mobile"] --> Caddy["🔒 Caddy (Auto Let's Encrypt SSL)"]
     
-    subgraph OCI Cloud Instance (amd10 - Tokyo)
+    subgraph OCI_Tokyo["OCI Cloud Instance (amd10 - Tokyo)"]
         Caddy -->|/| VietCal["📅 VietCalendar REST & MCP (Rust :8080)"]
         Caddy -->|files.*| Oauth["🔑 OAuth2-Proxy (Google SSO :4180)"]
         Oauth --> FileBrowser["📁 FileBrowser Cloud Drive (:8082)"]

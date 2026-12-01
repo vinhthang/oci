@@ -1,12 +1,25 @@
 ---
-title: "Streaming Bilingual Books & Dramatic Audio at $0/Month: Inside reader.vinhthang.dev's Dual-Edge WireGuard Architecture"
-author: "Thang Hoang & Antigravity"
-date: "2026-10-25T20:00:00+07:00"
+title: Streaming Bilingual Books & Multi-Voice Audio at $0/Month over Dual-Edge WireGuard & Caddy
+description: Serving 2.5 GB of multi-character audiobook streams from a 1 GB GCP VM over WireGuard wg0 and Caddy with zero byte-range scrubbing stalls.
+summary: Decoupling a Next.js bilingual reader and 2.5 GB audio corpus onto GCP e2-micro over WireGuard with unbuffered Caddy byte-range proxying.
+author: Thang Hoang
+date: '2026-10-25T20:00:00+07:00'
 draft: false
 showToc: true
 TocOpen: true
-categories: ["Cloud Architecture", "Multi-Cloud", "Networking & Performance"]
-tags: ["Web Reader", "Caddy", "WireGuard", "Next.js", "Audio Streaming", "GCP Always Free", "Zero-Trust", "Oracle Cloud"]
+categories:
+- Cloud Architecture
+- Multi-Cloud
+- Networking & Performance
+tags:
+- Web Reader
+- Caddy
+- WireGuard
+- Next.js
+- Audio Streaming
+- GCP Always Free
+- Zero-Trust
+- Oracle Cloud
 ---
 
 Hosting a static Markdown blog on a 1 GB RAM cloud VM is straightforward. Hosting a public **bilingual reading and multi-character dramatic audio streaming platform**—spanning **12 literary books, 52 synchronized audio chapters, and ~2.5 GB of audio assets**—without paying a cent for managed object storage or CDNs is a completely different engineering problem.

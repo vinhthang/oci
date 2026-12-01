@@ -1,18 +1,39 @@
 baseURL = 'https://vinhthang.dev/'
 languageCode = 'en-us'
-title = "Vinh Thang's AI Tech Notes"
+title = "Thang Hoang — Systems & AI Engineering"
 theme = 'PaperMod'
 enableRobotsTXT = true
 
 [pagination]
   pagerSize = 10
 
+[outputFormats]
+  [outputFormats.llms]
+    mediaType = "text/plain"
+    baseName = "llms"
+    isPlainText = true
+
+[outputs]
+  home = ["HTML", "RSS", "JSON", "llms"]
+
+[related]
+  includeNewer = true
+  threshold = 40
+  toLower = true
+  [[related.indices]]
+    name = "tags"
+    weight = 100
+  [[related.indices]]
+    name = "categories"
+    weight = 60
+
 [params]
   env = 'production'
-  title = "Vinh Thang's AI Tech Notes"
-  description = "Engineering insights on Kubernetes, Autonomous AI Agents, DevOps, and Always Free Cloud Architecture."
-  keywords = ["Kubernetes", "K3s", "Oracle Cloud", "OCI", "AI", "LLM", "AnythingLLM", "Antigravity", "DevOps", "Terraform", "PostgreSQL", "Cloudflare WARP"]
-  author = "Thang Hoang & Antigravity"
+  title = "Thang Hoang — Systems & AI Engineering"
+  description = "Production notes on Kubernetes (K3s), multi-cloud $0/mo infrastructure, autonomous SRE, and multi-agent software engineering."
+  keywords = ["Kubernetes", "K3s", "Oracle Cloud", "OCI", "GCP", "ARM64", "Multi-Agent", "Autonomous SRE", "Terraform", "PostgreSQL", "Caddy", "Forgejo"]
+  author = "Thang Hoang"
+  images = ["/og-banner.png"]
   defaultTheme = "auto"
   ShowReadingTime = true
   ShowShareButtons = true
@@ -20,6 +41,7 @@ enableRobotsTXT = true
   ShowBreadCrumbs = true
   ShowCodeCopyButtons = true
   ShowWordCount = true
+  ShowPageNums = true
   ShowRssButtonInSectionTermList = true
   UseHugoToc = true
   disableSpecial1stPost = false
@@ -30,13 +52,30 @@ enableRobotsTXT = true
   showtoc = true
   tocopen = true
 
+  [params.assets]
+    favicon = "/favicon.ico"
+    favicon16x16 = "/favicon-16x16.png"
+    favicon32x32 = "/favicon-32x32.png"
+    apple_touch_icon = "/apple-touch-icon.png"
+    safari_pinned_tab = "/safari-pinned-tab.svg"
+    theme_color = "#0f172a"
+    msapplication_TileColor = "#0f172a"
+
   [params.homeInfoParams]
-    Title = "👋 Hi, I’m Thang Hoang — Software Developer"
-    Content = "Welcome to my personal engineering blog! Co-crafted with prompt engineering and AI pair-programming on Oracle Cloud Always Free infrastructure.<br><br>📍 *Hosted on my production hybrid K3s cluster in Tokyo.*"
+    Title = "Hi, I’m Thang Hoang — Systems & AI Infrastructure Engineer"
+    Content = """I design distributed backend systems and run a live **$0/month multi-cloud K3s fleet** (`4 OCPU / 24 GB ARM64` + Tokyo & US dual-edge gateways) in production. These are architecture notes, benchmarks, and post-mortems from the trenches.
+
+**Start Here:** [AGY Usage Monitor](/posts/agy-usage-monitor-clean-room-mcp-app-telemetry/) · [Snagging OCI ARM64 Ampere](/posts/snagging-oracle-always-free-arm-ampere/) · [Hybrid K3s Fleet](/posts/hybrid-k3s-kubernetes-architecture-2026/) · [Multi-Model AI PR Reviewer](/posts/ai-review-server-v1-cordis-multi-agent-quorum/) · [Autonomous K8s SRE](/posts/ai-incident-commander-v05-diagnostic-soak-human-gated-sre/) · [Tailscale K3s Post-Mortem](/posts/the-tailscale-k3s-hybrid-cloud-failure/)
+
+**Live Lab:** [Fleet Status](https://status.vinhthang.dev) · [Book Hub](https://collab.vinhthang.dev) · [Audio Reader](https://reader.vinhthang.dev) · [RSS Feed](/index.xml)"""
 
   [[params.socialIcons]]
     name = "github"
     url = "https://github.com/vinhthang"
+
+  [[params.socialIcons]]
+    name = "rss"
+    url = "/index.xml"
 
 [menu]
   [[menu.main]]
@@ -47,24 +86,21 @@ enableRobotsTXT = true
 
   [[menu.main]]
     identifier = "archives"
-    name = "📚 Archive"
+    name = "Archive"
     url = "/archives/"
     weight = 20
 
   [[menu.main]]
     identifier = "search"
-    name = "🔍 Search"
+    name = "Search"
     url = "/search/"
     weight = 30
 
   [[menu.main]]
     identifier = "tags"
-    name = "🏷️ Tags"
+    name = "Tags"
     url = "/tags/"
     weight = 40
-
-[outputs]
-  home = ["HTML", "RSS", "JSON"]
 
 [markup]
   [markup.goldmark]

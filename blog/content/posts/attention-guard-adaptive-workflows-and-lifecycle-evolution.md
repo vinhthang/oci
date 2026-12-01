@@ -1,10 +1,23 @@
 ---
-title: "Attention Guard Evolution: Adaptive Workflows, Lifecycle Reuse, and Flash-First Agent Governance"
-author: "Vinh Thang"
-date: "2026-09-22T20:00:00+07:00"
+title: 'Attention Guard Evolution: Adaptive Workflows, Lifecycle Reuse, and Flash-First Agent Governance'
+description: Scaling autonomous coding agents with adaptive state-machine workflows, subagent lifecycle reuse, and Flash-first verification routing.
+summary: Evolution of Attention Guard into adaptive workflows with subagent reuse, bounded fix loops, and lower-latency Flash verification passes.
+author: Thang Hoang
+date: '2026-09-22T20:00:00+07:00'
 draft: false
-categories: ["AI Engineering", "Autonomous Agents", "Architecture", "Open Source"]
-tags: ["Antigravity", "Attention Dilution", "Agent Governance", "Subagents", "Flash Model", "Python", "State Machines"]
+categories:
+- AI Engineering
+- Autonomous Agents
+- Architecture
+- Open Source
+tags:
+- Antigravity
+- Attention Dilution
+- Agent Governance
+- Subagents
+- Flash Model
+- Python
+- State Machines
 ---
 
 In our earlier architecture deep-dives, we examined how **Attention Dilution** cripples autonomous coding agents. As context windows swell past tens of thousands of tokens with terminal traces, compiler diagnostics, and speculative file edits, an agent’s attention mechanism degrades. Critical system constraints, architectural decision records (ADRs), and testing invariants drift into the periphery, leading to hallucinations, ignored instructions, and silent error suppression.

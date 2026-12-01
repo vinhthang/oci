@@ -121,3 +121,34 @@ def test_caddy_per_host_metrics_enabled() -> None:
         "caddy/Caddyfile must not use deprecated nested 'servers { metrics }' block"
     )
     assert ":2019 {" in content, "caddy/Caddyfile must preserve :2019 metrics listener"
+
+
+def test_caddy_blog_canonical_redirect() -> None:
+    content = CADDYFILE_PATH.read_text(encoding="utf-8")
+    blocks = _parse_caddy_blocks(content)
+
+    assert "vinhthang.dev, blog.vinhthang.dev" not in blocks, (
+        "blog.vinhthang.dev must redirect to canonical vinhthang.dev rather than serving duplicate 200 content"
+    )
+
+    blog_redirect_block = blocks.get("blog.vinhthang.dev", "")
+    assert blog_redirect_block, "Missing dedicated blog.vinhthang.dev redirect block"
+    assert "import security_headers" in blog_redirect_block, (
+        "blog.vinhthang.dev must import security_headers"
+    )
+    assert "redir https://vinhthang.dev{uri} permanent" in blog_redirect_block, (
+        "blog.vinhthang.dev must permanently redirect to https://vinhthang.dev{uri}"
+    )
+
+    primary_blog_block = blocks.get("vinhthang.dev", "")
+    assert primary_blog_block, "Missing dedicated vinhthang.dev site block"
+    assert "import security_headers" in primary_blog_block, (
+        "vinhthang.dev must import security_headers"
+    )
+    assert "root * /opt/hugo-blog/public" in primary_blog_block, (
+        "vinhthang.dev must serve /opt/hugo-blog/public"
+    )
+    assert "file_server" in primary_blog_block, "vinhthang.dev must enable file_server"
+    assert "encode gzip zstd" in primary_blog_block, (
+        "vinhthang.dev must enable gzip/zstd compression"
+    )

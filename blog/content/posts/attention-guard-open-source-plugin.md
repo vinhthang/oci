@@ -1,9 +1,19 @@
 ---
-title: "Open-Sourcing the Cure for Attention Dilution: The Antigravity Attention Guard Plugin"
-author: "Vinh Thang"
-date: "2026-09-01"
-categories: ["AI Engineering", "Autonomous Agents", "Open Source", "Architecture"]
-tags: ["Antigravity", "Plugin", "GitHub", "Attention Dilution"]
+title: 'Open-Sourcing the Cure for Attention Dilution: The Antigravity Attention Guard Plugin'
+description: 'Open-sourcing Attention Guard: drop-in lifecycle hooks, delegation guards, and RTK output filters for reliable AI coding agents.'
+summary: Announcing the open-source Attention Guard plugin with installable PreToolUse, PreInvocation, and Stop guards for deterministic agent runs.
+author: Thang Hoang
+date: '2026-09-01'
+categories:
+- AI Engineering
+- Autonomous Agents
+- Open Source
+- Architecture
+tags:
+- Antigravity
+- Plugin
+- GitHub
+- Attention Dilution
 ---
 
 In my [previous post](/posts/attention-dilution-context-windows-agents/), I detailed the mathematical realities of "Attention Dilution" in LLMs with massive context windows, and how we engineered deterministic lifecycle hooks to prevent autonomous agents from suffering architectural amnesia.

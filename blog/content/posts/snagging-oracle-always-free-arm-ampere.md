@@ -168,3 +168,5 @@ Using this exact method, our script caught a capacity window and successfully sp
 * **Role**: K3s Kubernetes Control Plane, PostgreSQL 18.6 with `pgvector`, AnythingLLM Document RAG, and Memos AI Journal.
 
 With a little patience and automation, you can unlock enterprise-grade cloud compute completely for free! 🚀☁️
+
+> **Next Step:** Already claimed a `2 OCPU / 12 GB` instance and want the full ceiling without risking a bill? Read [Upgrading Oracle Cloud Always Free ARM64 from 2 OCPU / 12 GB to 4 OCPU / 24 GB at $0/Month](/posts/upgrade-oracle-always-free-arm-4-ocpu-24gb-payg-zero-cost/).

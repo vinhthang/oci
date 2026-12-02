@@ -3,9 +3,11 @@
 
 from __future__ import annotations
 
+import base64
+import io
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = REPO_ROOT / "blog" / "static"
@@ -39,67 +41,48 @@ def _load_font(candidates: tuple[str, ...], size: int) -> ImageFont.FreeTypeFont
     return ImageFont.load_default()
 
 
-def _write_favicon_svgs() -> None:
-    favicon_svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="vinhthang.dev">
+def _load_pipboy_master() -> Image.Image:
+    master_path = STATIC_DIR / "pipboy-master.png"
+    if not master_path.is_file():
+        raise FileNotFoundError(f"Missing Pip-Boy master icon: {master_path}")
+    return Image.open(master_path).convert("RGBA")
+
+
+def _write_favicon_svgs(master: Image.Image) -> None:
+    icon_64 = master.resize((64, 64), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    icon_64.save(buf, format="PNG", optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+    favicon_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="vinhthang.dev Pip-Boy">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#1e293b"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#10b981"/>
-    </linearGradient>
+    <clipPath id="r">
+      <rect width="64" height="64" rx="12" ry="12"/>
+    </clipPath>
   </defs>
-  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
-  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="url(#accent)" stroke-width="2.5"/>
-  <path d="M16 23 L29 32 L16 41" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <line x1="33" y1="41" x2="48" y2="41" stroke="#10b981" stroke-width="5" stroke-linecap="round"/>
+  <image width="64" height="64" clip-path="url(#r)" href="data:image/png;base64,{b64}"/>
 </svg>
 """
     safari_svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#000000"/>
-  <path d="M16 23 L29 32 L16 41" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <line x1="33" y1="41" x2="48" y2="41" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="32" cy="26" r="11" fill="none" stroke="#ffffff" stroke-width="3.5"/>
+  <path d="M16 50 C18 40, 46 40, 48 50" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M13 38 L13 28 M13 33 L18 33" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
 </svg>
 """
     (STATIC_DIR / "favicon.svg").write_text(favicon_svg, encoding="utf-8")
     (STATIC_DIR / "safari-pinned-tab.svg").write_text(safari_svg, encoding="utf-8")
 
 
-def _render_icon_master(size: int = 512) -> Image.Image:
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-
-    margin = int(size * 0.03)
-    radius = int(size * 0.22)
-    draw.rounded_rectangle(
-        (margin, margin, size - margin, size - margin),
-        radius=radius,
-        fill=(15, 23, 42, 255),
-        outline=(56, 189, 248, 255),
-        width=max(2, int(size * 0.04)),
-    )
-
-    # Prompt chevron ">_"
-    stroke = max(3, int(size * 0.085))
-    x1, x2 = int(size * 0.25), int(size * 0.46)
-    y_top, y_mid, y_bot = int(size * 0.34), int(size * 0.50), int(size * 0.66)
-    draw.line([(x1, y_top), (x2, y_mid), (x1, y_bot)], fill=(56, 189, 248, 255), width=stroke, joint="curve")
-
-    ux1, ux2 = int(size * 0.52), int(size * 0.76)
-    draw.line([(ux1, y_bot), (ux2, y_bot)], fill=(16, 185, 129, 255), width=stroke)
-    return img
-
-
-def _write_favicon_pngs_and_ico() -> None:
-    master = _render_icon_master(512)
-    for filename, dim in (
-        ("favicon-16x16.png", 16),
-        ("favicon-32x32.png", 32),
-        ("apple-touch-icon.png", 180),
+def _write_favicon_pngs_and_ico(master: Image.Image) -> None:
+    for filename, dim, sharpen in (
+        ("favicon-16x16.png", 16, True),
+        ("favicon-32x32.png", 32, True),
+        ("apple-touch-icon.png", 180, False),
     ):
         resized = master.resize((dim, dim), Image.Resampling.LANCZOS)
+        if sharpen:
+            resized = ImageEnhance.Sharpness(resized).enhance(1.35)
         resized.save(STATIC_DIR / filename, format="PNG")
 
     master.save(
@@ -109,7 +92,7 @@ def _write_favicon_pngs_and_ico() -> None:
     )
 
 
-def _write_og_banner() -> None:
+def _write_og_banner(master: Image.Image) -> None:
     width, height = 1200, 630
     img = Image.new("RGB", (width, height), (11, 17, 32))
     draw = ImageDraw.Draw(img)
@@ -138,21 +121,10 @@ def _write_og_banner() -> None:
         width=2,
     )
 
-    # Brand badge ">_" on top-left inside card
+    # Brand badge (Pip-Boy) on top-left inside card
     badge_x, badge_y, badge_s = 104, 104, 56
-    draw.rounded_rectangle(
-        (badge_x, badge_y, badge_x + badge_s, badge_y + badge_s),
-        radius=12,
-        fill=(15, 23, 42),
-        outline=(56, 189, 248),
-        width=3,
-    )
-    draw.line(
-        [(badge_x + 15, badge_y + 18), (badge_x + 28, badge_y + 28), (badge_x + 15, badge_y + 38)],
-        fill=(56, 189, 248),
-        width=4,
-    )
-    draw.line([(badge_x + 31, badge_y + 38), (badge_x + 43, badge_y + 38)], fill=(16, 185, 129), width=4)
+    badge_img = master.resize((badge_s, badge_s), Image.Resampling.LANCZOS)
+    img.paste(badge_img, (badge_x, badge_y), badge_img)
 
     font_mono = _load_font(MONO_FONT_CANDIDATES, 28)
     font_title = _load_font(BOLD_FONT_CANDIDATES, 54)
@@ -359,9 +331,10 @@ def _write_agy_usage_monitor_svg() -> None:
 def main() -> None:
     STATIC_DIR.mkdir(parents=True, exist_ok=True)
     DIAGRAMS_DIR.mkdir(parents=True, exist_ok=True)
-    _write_favicon_svgs()
-    _write_favicon_pngs_and_ico()
-    _write_og_banner()
+    master = _load_pipboy_master()
+    _write_favicon_svgs(master)
+    _write_favicon_pngs_and_ico(master)
+    _write_og_banner(master)
     _write_fleet_diagram_svg()
     _write_agy_usage_monitor_svg()
     print(f"Generated blog static assets in {STATIC_DIR}")

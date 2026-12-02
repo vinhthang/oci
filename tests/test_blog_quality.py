@@ -60,6 +60,7 @@ def test_blog_static_favicons_and_og_banner() -> None:
         "favicon-16x16.png": (16, 16),
         "favicon-32x32.png": (32, 32),
         "apple-touch-icon.png": (180, 180),
+        "pipboy-master.png": (256, 256),
         "og-banner.png": (1200, 630),
     }
     for png_name, expected_dims in expected_pngs.items():
@@ -69,6 +70,11 @@ def test_blog_static_favicons_and_og_banner() -> None:
         assert dims == expected_dims, (
             f"blog/static/{png_name} expected {expected_dims}, got {dims}"
         )
+
+    favicon_svg_text = (STATIC_DIR / "favicon.svg").read_text(encoding="utf-8")
+    assert "data:image/png;base64," in favicon_svg_text, (
+        "blog/static/favicon.svg must embed crisp base64 Pip-Boy PNG icon"
+    )
 
 
 def test_blog_layouts_mermaid_katex_and_retention() -> None:
@@ -168,3 +174,6 @@ def test_hugo_toml_configuration() -> None:
     assert "[related]" in config_text, "hugo.toml must configure [related] posts"
     assert "[outputFormats.llms]" in config_text, "hugo.toml must configure [outputFormats.llms]"
     assert '"llms"' in config_text, "hugo.toml home outputs must include 'llms'"
+    assert "?v=pipboy" in config_text, "hugo.toml must cache-bust favicons with ?v=pipboy"
+    head_text = (LAYOUTS_DIR / "_partials" / "extend_head.html").read_text(encoding="utf-8")
+    assert "?v=pipboy" in head_text, "extend_head.html must cache-bust favicon.svg with ?v=pipboy"

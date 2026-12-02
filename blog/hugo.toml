@@ -53,13 +53,13 @@ enableRobotsTXT = true
   tocopen = true
 
   [params.assets]
-    favicon = "/favicon.ico"
-    favicon16x16 = "/favicon-16x16.png"
-    favicon32x32 = "/favicon-32x32.png"
-    apple_touch_icon = "/apple-touch-icon.png"
-    safari_pinned_tab = "/safari-pinned-tab.svg"
-    theme_color = "#0f172a"
-    msapplication_TileColor = "#0f172a"
+    favicon = "/favicon.ico?v=pipboy"
+    favicon16x16 = "/favicon-16x16.png?v=pipboy"
+    favicon32x32 = "/favicon-32x32.png?v=pipboy"
+    apple_touch_icon = "/apple-touch-icon.png?v=pipboy"
+    safari_pinned_tab = "/safari-pinned-tab.svg?v=pipboy"
+    theme_color = "#06140a"
+    msapplication_TileColor = "#06140a"
 
   [params.homeInfoParams]
     Title = "Hi, I’m Thang Hoang — Systems & AI Infrastructure Engineer"

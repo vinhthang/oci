@@ -1,4 +1,38 @@
 {{- if .Values.mongodb.enabled }}
+{{- if and .Values.mongodb.persistence .Values.mongodb.persistence.enabled }}
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: {{ .Values.mongodb.persistence.storageClass | default "nfs-storage" }}
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: mongodb-rs0-0-nfs-pv
+  labels:
+    app: mongodb-rs0-data
+    type: nfs
+spec:
+  capacity:
+    storage: {{ .Values.mongodb.persistence.size | default "5Gi" }}
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: {{ .Values.mongodb.persistence.storageClass | default "nfs-storage" }}
+  mountOptions:
+    - nfsvers=4.2
+    - hard
+    - timeo=600
+    - retrans=2
+    - noatime
+  nfs:
+    server: {{ .Values.mongodb.persistence.nfsServer | quote }}
+    path: {{ .Values.mongodb.persistence.nfsPath | quote }}
+---
+{{- end }}
 apiVersion: psmdb.percona.com/v1
 kind: PerconaServerMongoDB
 metadata:
@@ -26,7 +60,20 @@ spec:
     - name: rs0
       size: {{ .Values.mongodb.clusterSize | default 1 }}
       volumeSpec:
+        {{- if and .Values.mongodb.persistence .Values.mongodb.persistence.enabled }}
+        persistentVolumeClaim:
+          storageClassName: {{ .Values.mongodb.persistence.storageClass | default "nfs-storage" }}
+          accessModes:
+            - ReadWriteOnce
+          selector:
+            matchLabels:
+              app: mongodb-rs0-data
+          resources:
+            requests:
+              storage: {{ .Values.mongodb.persistence.size | default "5Gi" }}
+        {{- else }}
         emptyDir: {}
+        {{- end }}
       resources:
         {{- toYaml .Values.mongodb.resources | nindent 8 }}
       affinity:

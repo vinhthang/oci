@@ -333,6 +333,12 @@ mongodb:
   image: percona/percona-server-mongodb:8.0.26-11
   clusterSize: 1
   nodeHostname: arm10
+  persistence:
+    enabled: true
+    storageClass: nfs-storage
+    size: 5Gi
+    nfsServer: "10.0.0.10"
+    nfsPath: "/opt/nfs/mongodb"
   resources:
     limits:
       cpu: 500m

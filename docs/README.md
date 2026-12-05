@@ -72,13 +72,14 @@
 | [**ADR-0061**](adr/0061-ai-incident-commander-v060-runtime-remediation-rbac-and-metrics.md) | **Upgrade `ai-incident-commander` to `v0.6.0`, Extend Narrow Runtime Remediation RBAC & Expose `/metrics`** | 🟢 Accepted | Architecture / SRE Ops & RBAC | Pin `0.6.0` (`sha256:ded51700...`), grant `patch` on `apps` `deployments`/`statefulsets` + `delete` on `batch` `jobs`/`cronjobs` (zero `secrets` or core write verbs), wire runtime/proactive env vars, and annotate `/metrics`. |
 | [**ADR-0062**](adr/0062-gcp-standard-network-tier-and-billing-iam-hardening.md) | **GCP `STANDARD` Network Tier Migration (`35.209.149.46`), Billing Cleanup & Least-Privilege Compute IAM** | 🟢 Accepted | Infrastructure / GCP Networking & Security | Reserve `gce10-static-ip` (`35.209.149.46`) on `STANDARD` Network Tier (`200 GiB/mo` free egress), enforce `deletion_protection = true` on `gce-free-vm`, unlink unused billing project, disable `backupdr` API, and replace `roles/editor` with `roles/logging.logWriter` + `roles/monitoring.metricWriter`. |
 | [**ADR-0063**](adr/0063-blog-ux-seo-mermaid-and-canonical-redirect.md) | **Blog UX, SEO, Conditional Mermaid/KaTeX Rendering, and Canonical Domain Redirect** | 🟢 Accepted | Edge Ingress / Static Blog & Developer Experience | Redirect `blog.vinhthang.dev` (`308`) to `vinhthang.dev`, add conditional Mermaid v11 + KaTeX + Related Posts + `llms.txt`, commit static favicons & `1200x630` `og-banner.png`, enforce YAML SEO frontmatter across all posts, and sync full `blog/` tree in `gitops-sync.sh`. |
+| [**ADR-0064**](adr/0064-remove-gce10-from-k3s-cluster-and-retire-k8s-ai-monitor.md) | **Remove `gce10` from K3s Cluster and Retire `k8s-ai-monitor`** | 🟢 Accepted | Architecture / Infrastructure & RAM Optimization | Drain/uninstall `k3s-agent` on `gce10` to reclaim ~334 MiB RAM while keeping standalone US edge/VPN/apps, retire manual `k8s-ai-monitor`, and pin `anythingllm-indexer-cron` + `redis.yaml` default to `arm10`. |
 
 ---
 
 ## 🏛️ System Invariants & Golden Rules for Future Agents
 
 1. **Hardware Memory Boundaries**:
-   * `amd10` (Edge Gateway), `amd11` (Worker), and `gce10` (GCP Worker/Edge) are strictly capped at **1 GB RAM**. Never schedule heavy Node.js or Java containers on these nodes.
+   * `amd10` (Edge Gateway), `amd11` (K3s Worker), and `gce10` (standalone GCP US Edge/VPN host, removed from K3s in `ADR-0064`) are strictly capped at **1 GB RAM**. Never schedule heavy Node.js or Java containers on these nodes.
    * `arm10` (Control Plane) has **4 OCPUs and 24 GB RAM** (`100 GB` Boot Volume, locked to the OCI Always Free PAYG ceiling via `always-free-payg-guardrail`). All relational databases, AI vector runtimes, and observability TSDBs must be pinned to `arm10` (`nodeSelector: kubernetes.io/hostname: arm10`).
 2. **Mandatory Helm-Only Kubernetes Policy**:
    * **ALL Kubernetes workload changes, deployments, configs, and updates MUST strictly use the Master Umbrella Helm Chart (`charts/vinhthang-fleet/`) and `values.yaml`**.

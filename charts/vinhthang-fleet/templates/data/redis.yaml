@@ -19,7 +19,7 @@ spec:
         app: redis
     spec:
       nodeSelector:
-        kubernetes.io/hostname: {{ .Values.redis.nodeHostname | default "gce10" }}
+        kubernetes.io/hostname: {{ .Values.redis.nodeHostname | default .Values.global.armNodeHostname }}
       containers:
         - name: redis
           image: {{ .Values.redis.image }}

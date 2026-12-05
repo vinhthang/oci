@@ -1,8 +1,10 @@
 # ADR-0014: Cross-Cloud Topology & GCP Always Free Oracle Linux 10 Node (`gce10`)
 
-* **Status**: 🟢 Accepted & In Production
+* **Status**: 🟢 Accepted & In Production (K3s worker integration retired by [ADR-0064](0064-remove-gce10-from-k3s-cluster-and-retire-k8s-ai-monitor.md))
 * **Date**: 2026-08-27
 * **Authors**: Thang Hoang & Antigravity
+
+> **Supersession Note (`ADR-0064`)**: `gce10` was removed from the `oci-k3s` Kubernetes cluster on 2026-12-05 (`k3s-agent` uninstalled) to reclaim ~334 MiB RAM. The GCP Always Free VM, OS RAM hardening, WireGuard mesh/VPN (`wg0`/`wg1`), standalone `web-reader`/`upload-proxy`, and US-Central Caddy edge (`ADR-0016`) remain active.
 
 ---
 

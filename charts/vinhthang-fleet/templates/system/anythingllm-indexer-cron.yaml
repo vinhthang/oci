@@ -33,6 +33,8 @@ spec:
           labels:
             app: anythingllm-indexer
         spec:
+          nodeSelector:
+            kubernetes.io/hostname: {{ .Values.global.armNodeHostname }}
           restartPolicy: OnFailure
           containers:
             - name: indexer-trigger

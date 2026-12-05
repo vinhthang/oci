@@ -185,6 +185,7 @@ def test_parse_deploy_request_allowlist_and_validation() -> None:
         "review-server",
         "attention-metrics-server",
         "ai-incident-commander",
+        "rex-webui",
     ):
         code, _, job = mod.parse_deploy_request({"service": svc})
         assert code == 200
@@ -217,6 +218,7 @@ def test_read_baseline_service_images_from_repo_values() -> None:
         "review-server",
         "attention-metrics-server",
         "ai-incident-commander",
+        "rex-webui",
     }
     assert baselines["vietcalendar"] == "ghcr.io/vinhthang/vietcalendar:latest"
     assert baselines["collab-mcp"].startswith("ghcr.io/vinhthang/collab-mcp:")
@@ -227,6 +229,7 @@ def test_read_baseline_service_images_from_repo_values() -> None:
     assert baselines["ai-incident-commander"].startswith(
         "ghcr.io/vinhthang/ai-incident-commander@"
     )
+    assert baselines["rex-webui"].startswith("ghcr.io/vinhthang/rex-webui")
 
 
 def test_read_baseline_service_images_handles_quotes_comments_and_sibling_keys(
@@ -259,6 +262,11 @@ aiIncidentCommander:
     repository: ghcr.io/vinhthang/ai-incident-commander
     tag: 0.5.2
     digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+rexWebui:
+  image:
+    repository: ghcr.io/vinhthang/rex-webui
+    tag: v0.1.0
+    digest: sha256:1111111111111111111111111111111111111111111111111111111111111111
 """,
         encoding="utf-8",
     )
@@ -270,6 +278,10 @@ aiIncidentCommander:
     assert (
         baselines["ai-incident-commander"]
         == "ghcr.io/vinhthang/ai-incident-commander@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    )
+    assert (
+        baselines["rex-webui"]
+        == "ghcr.io/vinhthang/rex-webui@sha256:1111111111111111111111111111111111111111111111111111111111111111"
     )
     assert mod._strip_yaml_scalar("'") == "'"
 

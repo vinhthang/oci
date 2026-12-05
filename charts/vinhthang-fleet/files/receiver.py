@@ -34,6 +34,7 @@ ALLOWED_CUSTOM_SERVICES: dict[str, dict[str, str]] = {
     "review-server": {"values_key": "reviewServer", "mode": "map"},
     "attention-metrics-server": {"values_key": "attentionMetricsServer", "mode": "map"},
     "ai-incident-commander": {"values_key": "aiIncidentCommander", "mode": "map"},
+    "rex-webui": {"values_key": "rexWebui", "mode": "map"},
 }
 
 _TAG_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$")

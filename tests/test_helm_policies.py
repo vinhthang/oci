@@ -875,6 +875,8 @@ def test_custom_services_support_rollout_timestamp_and_digest_overrides(
             "--set", f"attentionMetricsServer.image.digest=sha256:{sha}",
             "--set", f"aiIncidentCommander.rolloutTimestamp={ts}",
             "--set", f"aiIncidentCommander.image.digest=sha256:{sha}",
+            "--set", f"rexWebui.rolloutTimestamp={ts}",
+            "--set", f"rexWebui.image.digest=sha256:{sha}",
         ],
         capture_output=True,
         text=True,
@@ -892,6 +894,7 @@ def test_custom_services_support_rollout_timestamp_and_digest_overrides(
         "review-server",
         "attention-metrics-server",
         "ai-incident-commander",
+        "rex-webui",
     ):
         dep = by_name[svc]
         anns = (dep["spec"]["template"].get("metadata") or {}).get("annotations") or {}
@@ -1026,3 +1029,74 @@ def test_collab_mcp_sets_admin_emails_for_sso(
     assert {"thanghv@gmail.com", "thang.hoang@axon-networks.com"}.issubset(parsed), (
         f"Deployment/collab-mcp must configure COLLAB_ADMIN_EMAILS when TRUST_ADMIN_SSO_HEADER=true, got {admin_emails!r}"
     )
+
+
+def test_rex_webui_deployment_secret_hygiene_and_nonroot(
+    vinhthang_fleet_default_docs: list[dict[str, Any]],
+) -> None:
+    deps = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "Deployment" and (d.get("metadata") or {}).get("name") == "rex-webui"
+    ]
+    assert len(deps) == 1, "Expected Deployment/rex-webui"
+    dep = deps[0]
+    assert (dep.get("metadata") or {}).get("namespace") == "apps"
+    pod_spec = dep["spec"]["template"]["spec"]
+    assert (pod_spec.get("nodeSelector") or {}).get("kubernetes.io/hostname") == "arm10"
+    pod_sc = pod_spec.get("securityContext") or {}
+    assert pod_sc.get("runAsNonRoot") is True
+    assert pod_sc.get("runAsUser") == 1000
+
+    c = pod_spec["containers"][0]
+    sc = c.get("securityContext") or {}
+    assert sc.get("allowPrivilegeEscalation") is False
+    assert sc.get("readOnlyRootFilesystem") is True
+    assert [p.get("containerPort") for p in (c.get("ports") or [])] == [8767]
+
+    env_map = {e.get("name"): e for e in (c.get("env") or [])}
+    assert (env_map.get("PORT") or {}).get("value") == "8767"
+    assert (env_map.get("SSH_PRIVATE_KEY_PATH") or {}).get("value") == "/etc/rex-webui/ssh/id_ed25519"
+    assert (env_map.get("SSH_KNOWN_HOSTS_PATH") or {}).get("value") == "/etc/rex-webui/ssh/known_hosts"
+    proxy_ref = (env_map.get("PROXY_AUTH_SECRET") or {}).get("valueFrom", {}).get("secretKeyRef", {})
+    assert proxy_ref.get("name") == "review-proxy-auth-secret"
+    assert proxy_ref.get("key") == "PROXY_AUTH_SECRET"
+    allowed = ((env_map.get("REX_WEBUI_ALLOWED_EMAILS") or {}).get("value") or "").strip()
+    parsed = {item.strip().lower() for item in allowed.split(",") if item.strip()}
+    assert {"thanghv@gmail.com", "thang.hoang@axon-networks.com"}.issubset(parsed)
+
+    svcs = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "Service" and (d.get("metadata") or {}).get("name") == "rex-webui"
+    ]
+    assert len(svcs) == 1, "Expected Service/rex-webui"
+    svc = svcs[0]
+    assert (svc.get("spec") or {}).get("type") == "NodePort"
+    assert svc["spec"]["ports"][0]["port"] == 8767
+    assert svc["spec"]["ports"][0]["nodePort"] == 30018
+    anns = (svc.get("metadata") or {}).get("annotations") or {}
+    assert anns.get("prometheus.io/scrape") == "true"
+    assert anns.get("prometheus.io/port") == "8767"
+    assert anns.get("prometheus.io/path") == "/metrics"
+
+    proc = subprocess.run(
+        [
+            "helm",
+            "template",
+            "test",
+            str(CHARTS_DIR / "vinhthang-fleet"),
+            "--set", "rexWebui.createSecret=true",
+            "--set", "rexWebui.sshPrivateKey=dummy-key",
+            "--set", "rexWebui.sshKnownHosts=dummy-kh",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    rendered = [d for d in yaml.safe_load_all(proc.stdout) if isinstance(d, dict)]
+    matched = [
+        d for d in rendered
+        if d.get("kind") == "Secret" and (d.get("metadata") or {}).get("name") == "rex-webui-secrets"
+    ]
+    assert len(matched) == 1
+    assert (matched[0].get("metadata") or {}).get("namespace") == "apps"
+    assert ((matched[0].get("metadata") or {}).get("annotations") or {}).get("helm.sh/resource-policy") == "keep"

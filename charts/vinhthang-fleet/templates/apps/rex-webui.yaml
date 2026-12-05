@@ -1,0 +1,132 @@
+{{- if and .Values.rexWebui.enabled .Values.rexWebui.createSecret }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Values.rexWebui.existingSecret | default "rex-webui-secrets" }}
+  namespace: {{ .Values.rexWebui.namespace | default "apps" }}
+  annotations:
+    "helm.sh/resource-policy": "keep"
+type: Opaque
+stringData:
+  id_ed25519: {{ required "rexWebui.sshPrivateKey is required when createSecret=true" .Values.rexWebui.sshPrivateKey | quote }}
+  known_hosts: {{ required "rexWebui.sshKnownHosts is required when createSecret=true" .Values.rexWebui.sshKnownHosts | quote }}
+---
+{{- end }}
+{{- if .Values.rexWebui.enabled }}
+{{- $secretName := .Values.rexWebui.existingSecret | default "rex-webui-secrets" }}
+{{- $proxySecretName := .Values.rexWebui.existingProxySecret | default "review-proxy-auth-secret" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rex-webui
+  namespace: {{ .Values.rexWebui.namespace | default "apps" }}
+  labels:
+    app: rex-webui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rex-webui
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: rex-webui
+      {{- if .Values.rexWebui.rolloutTimestamp }}
+      annotations:
+        vinhthang.dev/rollout-at: {{ .Values.rexWebui.rolloutTimestamp | quote }}
+      {{- end }}
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: {{ .Values.rexWebui.nodeSelector | default .Values.global.armNodeHostname }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: rex-webui
+          image: "{{ .Values.rexWebui.image.repository }}{{- if .Values.rexWebui.image.digest }}@{{ .Values.rexWebui.image.digest }}{{- else }}:{{ .Values.rexWebui.image.tag }}{{- end }}"
+          imagePullPolicy: {{ .Values.rexWebui.image.pullPolicy | default "IfNotPresent" }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - containerPort: {{ .Values.rexWebui.port | default 8767 }}
+              name: http
+          env:
+            - name: PORT
+              value: "{{ .Values.rexWebui.port | default 8767 }}"
+            - name: REX_WEBUI_DEV_LOCAL
+              value: "false"
+            - name: PUBLIC_BASE_URL
+              value: {{ .Values.rexWebui.publicBaseUrl | default "https://rex.vinhthang.dev" | quote }}
+            - name: REX_WEBUI_ALLOWED_EMAILS
+              value: {{ .Values.rexWebui.allowedEmails | default "thanghv@gmail.com,thang.hoang@axon-networks.com" | quote }}
+            - name: REX_WEBUI_HOSTS
+              value: {{ .Values.rexWebui.hosts | quote }}
+            - name: SSH_PRIVATE_KEY_PATH
+              value: "/etc/rex-webui/ssh/id_ed25519"
+            - name: SSH_KNOWN_HOSTS_PATH
+              value: "/etc/rex-webui/ssh/known_hosts"
+            - name: PROXY_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $proxySecretName }}
+                  key: PROXY_AUTH_SECRET
+          volumeMounts:
+            - name: rex-ssh
+              mountPath: /etc/rex-webui/ssh
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.rexWebui.resources | nindent 12 }}
+      volumes:
+        - name: rex-ssh
+          secret:
+            secretName: {{ $secretName }}
+            defaultMode: 288
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rex-webui
+  namespace: {{ .Values.rexWebui.namespace | default "apps" }}
+  labels:
+    app: rex-webui
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "{{ .Values.rexWebui.port | default 8767 }}"
+    prometheus.io/path: "/metrics"
+spec:
+  type: NodePort
+  selector:
+    app: rex-webui
+  ports:
+    - protocol: TCP
+      port: {{ .Values.rexWebui.port | default 8767 }}
+      targetPort: {{ .Values.rexWebui.port | default 8767 }}
+      nodePort: {{ .Values.rexWebui.nodePort | default 30018 }}
+{{- end }}

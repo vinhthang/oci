@@ -344,6 +344,28 @@ git.vinhthang.dev {
     }
 }
 
+# 21. Rex WebUI Multi-Host Terminal Workbench (Central Google OAuth2 SSO + Zero-Trust Proxy Secret)
+rex.vinhthang.dev {
+    import security_headers
+
+    handle /api/health {
+        reverse_proxy 10.0.0.216:30018 {
+            import strip_auth_headers
+        }
+    }
+
+    handle {
+        import sso_auth
+
+        reverse_proxy 10.0.0.216:30018 {
+            header_up X-Proxy-Auth-Secret {$PROXY_AUTH_SECRET}
+            header_up X-Auth-Request-Email {http.reverse_proxy.header.X-Auth-Request-Email}
+            header_up X-Auth-Request-User {http.reverse_proxy.header.X-Auth-Request-User}
+            flush_interval -1
+        }
+    }
+}
+
 :2019 {
     metrics
 }

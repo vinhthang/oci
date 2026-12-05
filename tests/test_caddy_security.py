@@ -101,6 +101,21 @@ def test_caddy_security_snippets_and_routes() -> None:
         "git.vinhthang.dev must reverse_proxy to 10.0.0.216:30017"
     )
 
+    # 9. rex.vinhthang.dev enforces sso_auth, X-Proxy-Auth-Secret, strip_auth_headers on /api/health, and proxies to 10.0.0.216:30018
+    rex_block = blocks.get("rex.vinhthang.dev", "")
+    assert rex_block, "Missing rex.vinhthang.dev site block"
+    assert "import security_headers" in rex_block, "rex.vinhthang.dev must import security_headers"
+    assert "import strip_auth_headers" in rex_block and "/api/health" in rex_block, (
+        "rex.vinhthang.dev must handle /api/health with import strip_auth_headers"
+    )
+    assert "import sso_auth" in rex_block, "rex.vinhthang.dev must protect UI/WS with import sso_auth"
+    assert "header_up X-Proxy-Auth-Secret {$PROXY_AUTH_SECRET}" in rex_block, (
+        "rex.vinhthang.dev SSO handle must inject X-Proxy-Auth-Secret {$PROXY_AUTH_SECRET}"
+    )
+    assert "10.0.0.216:30018" in rex_block, (
+        "rex.vinhthang.dev must reverse_proxy to 10.0.0.216:30018"
+    )
+
     # 8. review.vinhthang.dev allows GitHub, GitLab, and Forgejo webhooks without SSO redirect
     #    and injects X-Proxy-Auth-Secret on the SSO reverse_proxy path
     review_block = blocks.get("review.vinhthang.dev", "")

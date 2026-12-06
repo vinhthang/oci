@@ -607,8 +607,8 @@ rexWebui:
   sshKnownHosts: ""
   image:
     repository: ghcr.io/vinhthang/rex-webui
-    tag: v0.3.0
-    digest: sha256:cc06474982f63f0e969637153b333af2d78263dd0821b809964fbdaf40b46226
+    tag: v0.4.0
+    digest: sha256:2c22386576885ca20d4aa132a0ed87a4bb173229499a612b41ef77c95f6cf4d2
     pullPolicy: IfNotPresent
   resources:
     requests:

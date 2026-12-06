@@ -48,6 +48,7 @@ def test_blog_static_favicons_and_og_banner() -> None:
         "safari-pinned-tab.svg",
         "images/diagrams/multi-cloud-fleet.svg",
         "images/diagrams/agy-usage-monitor-architecture.svg",
+        "images/diagrams/rex-webui-architecture.svg",
     ):
         svg_path = STATIC_DIR / svg_rel
         assert svg_path.is_file(), f"Missing SVG static asset: blog/static/{svg_rel}"
@@ -107,12 +108,15 @@ def test_blog_layouts_mermaid_katex_and_retention() -> None:
 
 def test_all_blog_posts_frontmatter_and_seo() -> None:
     posts = sorted(POSTS_DIR.glob("*.md"))
-    assert len(posts) >= 24, f"Expected at least 24 blog posts, found {len(posts)}"
+    assert len(posts) >= 25, f"Expected at least 25 blog posts, found {len(posts)}"
     assert (POSTS_DIR / "agy-usage-monitor-clean-room-mcp-app-telemetry.md").is_file(), (
         "Missing agy-usage-monitor-clean-room-mcp-app-telemetry.md blog post"
     )
     assert (POSTS_DIR / "upgrade-oracle-always-free-arm-4-ocpu-24gb-payg-zero-cost.md").is_file(), (
         "Missing upgrade-oracle-always-free-arm-4-ocpu-24gb-payg-zero-cost.md blog post"
+    )
+    assert (POSTS_DIR / "rex-webui-multi-host-terminal-workbench-wasm-ssh.md").is_file(), (
+        "Missing rex-webui-multi-host-terminal-workbench-wasm-ssh.md blog post"
     )
 
     issues: list[str] = []

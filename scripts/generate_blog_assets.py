@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import base64
 import io
 from pathlib import Path
@@ -328,15 +329,121 @@ def _write_agy_usage_monitor_svg() -> None:
     (DIAGRAMS_DIR / "agy-usage-monitor-architecture.svg").write_text(svg, encoding="utf-8")
 
 
+def _write_rex_webui_svg() -> None:
+    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" role="img" aria-label="Rex WebUI Multi-Host Terminal Workbench and Zero-Trust Gateway Architecture">
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="430" rx="16" fill="#0b1120" stroke="#334155" stroke-width="1.5"/>
+  <text x="28" y="38" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">Rex WebUI (v0.5.0) — Multi-Host Terminal Workbench &amp; Zero-Trust Gateway</text>
+  <text x="28" y="58" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="12">Distroless Go BFF (32 MiB) • Pure-Go WebAssembly GHOSTSNP (CRC32C) • Command-Restricted SSH dial-stdio</text>
+
+  <!-- Left Column: Browser & Mobile Workbench -->
+  <rect x="24" y="82" width="272" height="320" rx="12" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="40" y="106" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Browser &amp; Mobile Workbench</text>
+
+  <rect x="38" y="120" width="244" height="58" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="142" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">@xterm/xterm WebGL2 + Fit/Search</text>
+  <text x="50" y="160" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Passive VT query sinks + 3-way Kitty keyMapper</text>
+
+  <rect x="38" y="188" width="244" height="62" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="210" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">ghostsnp.wasm (Pure-Go WASM 1.0)</text>
+  <text x="50" y="227" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Castagnoli CRC32C snapshot scan + 0x02 resume</text>
+  <text x="50" y="241" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">64 MiB frame guard &amp; trailing byte handoff</text>
+
+  <rect x="38" y="260" width="244" height="58" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="282" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">RexApcDemuxer &amp; Bytes v1</text>
+  <text x="50" y="300" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Nonce-checked rex1 APC + 0-byte EOF transfers</text>
+
+  <rect x="38" y="328" width="244" height="60" rx="8" fill="url(#card)" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="50" y="350" fill="#fcd34d" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Mobile &amp; Floating Composer</text>
+  <text x="50" y="368" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">View-Only lock, Reader View, en-US/vi-VN voice</text>
+
+  <!-- Center Column: Caddy SSO + Go BFF (arm10 :8767) -->
+  <rect x="330" y="82" width="280" height="320" rx="12" fill="url(#card)" stroke="#a78bfa" stroke-width="2"/>
+  <text x="346" y="108" fill="#c4b5fd" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700">Caddy SSO + Go BFF (arm10 :8767)</text>
+
+  <rect x="346" y="124" width="248" height="84" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="145" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Zero-Trust Ingress Guard</text>
+  <text x="358" y="164" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• Caddy Google OAuth2 SSO + X-Proxy-Auth-Secret</text>
+  <text x="358" y="180" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• AllowedEmails + WebSocket Origin check</text>
+  <text x="358" y="196" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• UID 1000 distroless, readOnlyRootFilesystem</text>
+
+  <rect x="346" y="218" width="248" height="82" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="239" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Single-Use WS Stdio Bridge</text>
+  <text x="358" y="258" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• coder/websocket 16 MiB frames, 0-byte binary</text>
+  <text x="358" y="274" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• rex.control.v1, terminal.v1, bytes.v1</text>
+  <text x="358" y="290" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• Per-host pooled SSH client multiplexing</text>
+
+  <rect x="346" y="310" width="248" height="76" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="331" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Cross-Host OSC 7501 Fleet Hub</text>
+  <text x="358" y="350" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• session.attach_all -&gt; /api/fleet/events SSE</text>
+  <text x="358" y="366" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• /metrics Prometheus gauges + no-store index</text>
+
+  <!-- Right Column: Remote Rex Hosts (WireGuard wg0) -->
+  <rect x="644" y="82" width="252" height="320" rx="12" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="658" y="106" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">Remote Rex Hosts (WireGuard wg0)</text>
+
+  <rect x="656" y="122" width="228" height="128" rx="10" fill="url(#card)" stroke="#10b981" stroke-width="2"/>
+  <text x="668" y="146" fill="#10b981" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700">arm10 (10.10.0.5 • arm64)</text>
+  <text x="668" y="166" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">OCI Private Subnet (4 OCPU / 24 GB)</text>
+  <text x="668" y="186" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• golang.org/x/crypto/ssh + known_hosts</text>
+  <text x="668" y="204" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• authorized_keys restricted command:</text>
+  <text x="668" y="220" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5">  /usr/bin/rex __internal dial-stdio</text>
+  <text x="668" y="238" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• libghostty PTYs + Kitty keyboard</text>
+
+  <rect x="656" y="264" width="228" height="124" rx="10" fill="url(#card)" stroke="#10b981" stroke-width="2"/>
+  <text x="668" y="288" fill="#10b981" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700">gce10 (10.10.0.4 • amd64)</text>
+  <text x="668" y="308" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">GCP US-Central Outpost over wg0</text>
+  <text x="668" y="328" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• Persistent sessions, splits &amp; layers</text>
+  <text x="668" y="346" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• Trusted agent resume records</text>
+  <text x="668" y="364" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• Cross-host OSC 7501 attention events</text>
+
+  <!-- Connecting Arrows -->
+  <line x1="296" y1="150" x2="326" y2="150" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)" marker-start="url(#arr-blue)"/>
+  <line x1="296" y1="220" x2="326" y2="255" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)" marker-start="url(#arr-blue)"/>
+  <line x1="296" y1="290" x2="326" y2="265" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)" marker-start="url(#arr-blue)"/>
+  <line x1="296" y1="358" x2="326" y2="348" stroke="#a78bfa" stroke-width="2" marker-end="url(#arr-violet)"/>
+
+  <line x1="610" y1="252" x2="652" y2="186" stroke="#10b981" stroke-width="2" marker-end="url(#arr-green)" marker-start="url(#arr-green)"/>
+  <line x1="610" y1="264" x2="652" y2="326" stroke="#10b981" stroke-width="2" marker-end="url(#arr-green)" marker-start="url(#arr-green)"/>
+</svg>
+"""
+    (DIAGRAMS_DIR / "rex-webui-architecture.svg").write_text(svg, encoding="utf-8")
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--diagrams-only",
+        action="store_true",
+        help="Regenerate SVG architecture diagrams without modifying binary PNG/ICO brand assets.",
+    )
+    args = parser.parse_args()
+
     STATIC_DIR.mkdir(parents=True, exist_ok=True)
     DIAGRAMS_DIR.mkdir(parents=True, exist_ok=True)
-    master = _load_pipboy_master()
-    _write_favicon_svgs(master)
-    _write_favicon_pngs_and_ico(master)
-    _write_og_banner(master)
+    if not args.diagrams_only:
+        master = _load_pipboy_master()
+        _write_favicon_svgs(master)
+        _write_favicon_pngs_and_ico(master)
+        _write_og_banner(master)
     _write_fleet_diagram_svg()
     _write_agy_usage_monitor_svg()
+    _write_rex_webui_svg()
     print(f"Generated blog static assets in {STATIC_DIR}")
 
 

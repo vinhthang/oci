@@ -599,7 +599,8 @@ rexWebui:
   nodeSelector: arm10
   publicBaseUrl: "https://rex.vinhthang.dev"
   allowedEmails: "thanghv@gmail.com,thang.hoang@axon-networks.com"
-  hosts: "arm10=ssh://opc@10.10.0.5:22?arch=arm64&label=arm10,gce10=ssh://oracle@10.10.0.4:22?arch=amd64&label=gce10"
+  # When pc-1 is online (after shipping Windows dial support), append: ,pc-1=ssh://thang@10.10.0.6:22?arch=amd64&os=windows&label=pc-1
+  hosts: "arm10=ssh://opc@10.10.0.5:22?arch=arm64&label=arm10,gce10=ssh://oracle@10.10.0.4:22?arch=amd64&label=gce10,thang-mac=ssh://thanghoang@10.10.0.5:2203?arch=arm64&label=thang-mac&rex_bin=/opt/homebrew/bin/rex"
   existingSecret: "rex-webui-secrets"
   existingProxySecret: "review-proxy-auth-secret"
   createSecret: false

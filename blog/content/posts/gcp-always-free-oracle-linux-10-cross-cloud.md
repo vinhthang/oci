@@ -7,7 +7,6 @@ date: 2026-08-27 19:45:00+07:00
 draft: false
 showToc: true
 TocOpen: true
-weight: 1
 categories:
 - Cloud Infrastructure
 tags:

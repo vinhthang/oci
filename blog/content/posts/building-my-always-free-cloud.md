@@ -7,7 +7,6 @@ date: 2026-08-21 00:21:00+07:00
 draft: false
 showToc: true
 TocOpen: true
-weight: 1
 categories:
 - Cloud Infrastructure
 tags:
@@ -129,3 +128,6 @@ The complete automated provisioning runbook, security lists, and Terraform confi
 👉 **[https://github.com/vinhthang/oci](https://github.com/vinhthang/oci)**
 
 *Written on and served from `amd10` in Tokyo.*
+
+> **Next in the OCI Always Free Series:**
+> [Provision an ARM64 Ampere A1 instance](/posts/snagging-oracle-always-free-arm-ampere/) · [Resize Ampere A1 on quota-locked PAYG](/posts/upgrade-oracle-always-free-arm-4-ocpu-24gb-payg-zero-cost/) · [Build a hybrid K3s fleet](/posts/hybrid-k3s-kubernetes-architecture-2026/)

@@ -33,7 +33,7 @@ In this post, I will break down the complete architecture of our newly deployed 
 
 Oracle Cloud's Always Free tier offers an incredible set of compute resources:
 - **2x AMD64 E2.1.Micro instances** (1 OCPU, 1 GB RAM each)
-- **1x ARM64 Ampere A1 instance** (flexibly sized up to 4 OCPUs and 24 GB RAM; here sized at 2 OCPUs, 12 GB RAM)
+- **1x ARM64 Ampere A1 instance (`arm10`)** (originally provisioned at 2 OCPUs, 12 GB RAM). **Update.** We later [scaled `arm10` in place to `4 OCPUs / 24 GB RAM / 100 GB` at `$0/month`](/posts/upgrade-oracle-always-free-arm-4-ocpu-24gb-payg-zero-cost/). See the [original Ampere A1 provisioning guide](/posts/snagging-oracle-always-free-arm-ampere/) for the initial launch.
 - **1x Reserved Static Public IPv4 Address**
 
 Instead of treating these machines as isolated Docker boxes, we unified them into a cohesive fleet:

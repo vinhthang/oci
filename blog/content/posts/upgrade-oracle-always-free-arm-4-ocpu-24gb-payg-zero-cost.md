@@ -1,27 +1,38 @@
 ---
 title: "Upgrading Oracle Cloud Always Free ARM64 from 2 OCPU / 12 GB to 4 OCPU / 24 GB at $0/Month"
-description: "Short, safe playbook to scale an OCI Ampere A1 VM from 2 OCPU / 12 GB to 4 OCPU / 24 GB and 100 GB disk on PAYG with a hard $0/month quota lock."
-summary: "How to bypass Out of host capacity on OCI Free Tier by switching to PAYG, locking root Compartment Quotas first so your bill cannot exceed $0, and scaling to 4 OCPUs, 24 GB RAM, and 100 GB disk."
+description: "Scale an OCI Ampere A1 VM from 2 OCPU / 12 GB to 4 OCPU / 24 GB and 100 GB disk within PAYG free allowances, with root quotas for compute and storage."
+summary: "Switch to OCI PAYG, set root quotas for Ampere A1 compute and block storage, and resize to 4 OCPUs, 24 GB RAM, and 100 GB disk within the paid tenancy's free allowances."
 author: "Thang Hoang"
 date: "2026-12-02T10:25:00+07:00"
+lastmod: "2026-12-08T15:30:00+07:00"
 draft: false
 showToc: true
 TocOpen: false
 categories: ["Cloud Infrastructure", "DevOps"]
 tags: ["Oracle Cloud", "OCI", "ARM64", "Ampere A1", "Always Free", "Terraform", "Kubernetes"]
+faq:
+  - question: "Does upgrading to OCI PAYG stop Always Free idle instance reclamation?"
+    answer: "Yes. Upgrading to PAYG takes the tenancy out of the Free Tier idle compute reclamation policy. Eligible resources still cost $0.00/month while all usage stays within the paid tenancy's free allowances."
+  - question: "Why did Oracle Cloud charge $100 when upgrading to PAYG, and is it refunded?"
+    answer: "The pending $100 is a temporary credit-card authorization to verify your payment method. Oracle reverses it immediately, and your issuer releases the hold. Allow 1–5 business days as an estimate, since the issuer controls the timing. Oracle requires a supported card for verification and billing and rejects prepaid and virtual debit cards under its payment policy."
+  - question: "How do I expand an OCI Always Free boot volume to 100 GB online on Ubuntu vs. Oracle Linux?"
+    answer: "Set the attached boot volume to 100 GB in OCI, then rescan the disk in the guest. On Ubuntu aarch64 with ext4, confirm the root partition with lsblk, then use growpart and resize2fs. On Oracle Linux, use oci-growfs. You can do both online."
+  - question: "How do I guarantee a $0.00/month bill on Oracle Cloud PAYG?"
+    answer: "Keep all usage within the paid tenancy's free allowances. Apply the always-free-payg-guardrail root quota to cap A1 compute and block storage, check other services separately, and set a $1 budget alert. The quota protects the named resources and the budget sends alerts. A tenancy-wide spending cap requires controls beyond this quota."
 ---
 
-If you previously followed our [OCI ARM64 provisioner guide](/posts/snagging-oracle-always-free-arm-ampere/) and settled for **`2 OCPUs / 12 GB RAM`** just to beat `Out of host capacity`, here is the cleanest way to unlock the full **`4 OCPUs / 24 GB RAM` + `100 GB` disk** ceiling—without paying a cent and without risking a surprise cloud bill.
+If you followed our [OCI ARM64 provisioner guide](/posts/snagging-oracle-always-free-arm-ampere/) to land a **`2 OCPUs / 12 GB RAM`** instance, you can resize it in place to **`4 OCPUs / 24 GB RAM` + `100 GB` disk** within the free allowances on PAYG.
 
 ## Why You're Stuck at `2 OCPU / 12 GB` (And Why PAYG Fixes It)
 
-On a pure Free Tier account, OCI restricts you to a heavily oversubscribed capacity pool where resizing to `4 OCPUs / 24 GB` in Tokyo, Singapore, or Ashburn almost always fails.
+On a pure Free Tier account, Oracle documents an A1 allowance equivalent to `2 OCPUs / 12 GB RAM` running 24/7. Host capacity can also be tight for eligible shapes. [OCI Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm#compute)
 
-Upgrading your tenancy to **Pay-As-You-Go (`PAYG`)** unlocks the full regional capacity pool while preserving the **exact same Always Free monthly allowance**:
+Upgrading your tenancy to **Pay-As-You-Go (`PAYG`)** gives you access to paid capacity and the following free allowances. Host availability still varies by region and availability domain. [OCI price list](https://www.oracle.com/cloud/price-list/#compute)
+
 * **Ampere A1 Compute:** First **`3,000 OCPU-hours` + `18,000 GB-hours` per month** are **`$0.00/month`**—which equals **`4 OCPUs` and `24 GB RAM` running 24/7** (`4 × 744h < 3,000` and `24 × 744h < 18,000`).
 * **Block & Boot Storage:** First **`200 GB`** across the tenancy is **`$0.00/month`**.
 
-The catch: **PAYG removes the hard Free Tier ceiling** (your limits jump to hundreds of OCPUs). The trick is to **lock your tenancy quotas first** so OCI's API rejects any accidental scale-up above `$0.00`.
+PAYG lets you provision resources beyond the free allowances. **Set root quotas before resizing** so OCI rejects requests above your configured limits for A1 compute and block storage.
 
 ```mermaid
 flowchart LR
@@ -94,6 +105,22 @@ sudo /usr/libexec/oci-growfs -y
 df -h /
 ```
 
+On **Ubuntu `aarch64` with an `ext4` root filesystem**, run the following if your boot disk is `/dev/sda`. After rescanning, check that `lsblk` shows the new disk size and identify the partition mounted at `/`. The last line assumes `/dev/sda1` is the `ext4` root partition. Substitute the actual partition number and device path if they differ.
+
+```bash
+echo 1 | sudo tee /sys/class/block/sda/device/rescan
+lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS
+sudo growpart /dev/sda 1 && sudo resize2fs /dev/sda1
+```
+
+---
+
+## Trick 4 — Stop OCI "Idle Compute Resource" Reclamation on PAYG
+
+Oracle may reclaim an idle Free Tier instance when its 95th-percentile CPU utilization and network utilization are below `20%` over a 7-day window. For `A1.Flex`, memory utilization must also be below `20%`. [OCI idle compute policy](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm#compute__idleinstances)
+
+Upgrading to **PAYG** takes the tenancy out of that Free Tier idle reclamation policy. The `always-free-payg-guardrail` root quota keeps A1 compute and block storage allocations within the free limits for this setup. The monthly bill stays at **`$0.00/month`** when all usage is within the paid tenancy's free allowances.
+
 ---
 
 ## Quick `$0.00/Month` PAYG Safety Checklist
@@ -105,4 +132,29 @@ df -h /
 | **Outbound Egress** | `10 TB/month` free | Provisioning a paid NAT Gateway or extra Flexible Load Balancer (`>10 Mbps`) |
 | **Billing Safety Net** | OCI **Cost Management → Budgets** (`$1` alert) | Skipping a `$1` email alert after switching to PAYG |
 
-Lock the quota first, resize once, and enjoy a `4 OCPU / 24 GB / 100 GB` production node at **`$0.00/month`**.
+## Frequently Asked Questions
+
+### Does upgrading to OCI PAYG stop Always Free idle instance reclamation?
+
+Yes. Upgrading to PAYG takes the tenancy out of the Free Tier idle compute reclamation policy. Eligible resources still cost $0.00/month while all usage stays within the paid tenancy's free allowances.
+
+### Why did Oracle Cloud charge $100 when upgrading to PAYG, and is it refunded?
+
+The pending $100 is a temporary credit-card authorization to verify your payment method. Oracle reverses it immediately, and your issuer releases the hold. Allow 1–5 business days as an estimate, since the issuer controls the timing. Oracle requires a supported card for verification and billing and rejects prepaid and virtual debit cards under its payment policy.
+
+[OCI account upgrades and payment methods](https://docs.oracle.com/en-us/iaas/Content/Billing/Tasks/changingpaymentmethod.htm) · [OCI accepted card types](https://www.oracle.com/cloud/free/faq/)
+
+### How do I expand an OCI Always Free boot volume to 100 GB online on Ubuntu vs. Oracle Linux?
+
+Set the attached boot volume to 100 GB in OCI, then rescan the disk in the guest. On Ubuntu aarch64 with ext4, confirm the root partition with lsblk, then use growpart and resize2fs. On Oracle Linux, use oci-growfs. You can do both online.
+
+### How do I guarantee a $0.00/month bill on Oracle Cloud PAYG?
+
+Keep all usage within the paid tenancy's free allowances. Apply the always-free-payg-guardrail root quota to cap A1 compute and block storage, check other services separately, and set a $1 budget alert. The quota protects the named resources and the budget sends alerts. A tenancy-wide spending cap requires controls beyond this quota.
+
+> **Oracle Cloud Always Free `$0` Production Series**
+>
+> 1. [Build a production cloud on an AMD Micro VM](/posts/building-my-always-free-cloud/)
+> 2. [Provision an ARM64 Ampere A1 instance](/posts/snagging-oracle-always-free-arm-ampere/)
+> 3. [Resize Ampere A1 on quota-locked PAYG](/posts/upgrade-oracle-always-free-arm-4-ocpu-24gb-payg-zero-cost/) (this post)
+> 4. [Build a hybrid K3s fleet](/posts/hybrid-k3s-kubernetes-architecture-2026/)

@@ -1,0 +1,126 @@
+{{- $schemaLogo := (site.Params.schema.logo | default site.Params.assets.favicon | default "favicon.ico") | absURL -}}
+{{- $publisherType := site.Params.schema.publisherType | default "Organization" | title -}}
+{{- if .IsHome }}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": {{ $publisherType }},
+  "name": {{ site.Title }},
+  "url": {{ site.Home.Permalink }},
+  "description": {{ site.Params.description | plainify | truncate 180 }},
+  {{- if eq $publisherType "Person" }}
+  "image": {{ $schemaLogo }},
+  {{- else }}
+  "logo": {{ $schemaLogo }},
+  {{- end }}
+  "sameAs": [
+    {{ range $i, $e := site.Params.schema.sameAs }}{{ if $i }}, {{ end }}{{ trim $e " " }}{{ end }}
+  ]
+}
+</script>
+{{- else if or .IsPage .IsSection }}
+{{- /* BreadcrumbList follows the content hierarchy, starting below the home page. */}}
+{{- $position := 1 }}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {{- range .Ancestors.Reverse }}
+    {{- if not .IsHome }}
+    {
+      "@type": "ListItem",
+      "position": {{ $position }},
+      "name": {{ .Name }},
+      "item": {{ .Permalink }}
+    },
+    {{- $position = add $position 1 }}
+    {{- end }}
+    {{- end }}
+    {
+      "@type": "ListItem",
+      "position": {{ $position }},
+      "name": {{ .Name }},
+      "item": {{ .Permalink }}
+    }
+  ]
+}
+</script>
+{{- if .IsPage }}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": {{ .Title | plainify }},
+  "name": {{ .Title | plainify }},
+  "description": {{ with .Description }}{{ . | plainify }}{{ else }}{{ .Summary | plainify }}{{ end }},
+  "keywords": [
+    {{ range $i, $keyword := .Params.keywords | default .Params.tags }}{{ if $i }}, {{ end }}{{ $keyword }}{{ end }}
+  ],
+  "articleBody": {{ .Content | plainify | htmlUnescape }},
+  "wordCount": {{ .WordCount }},
+  "inLanguage": {{ .Language.Name | default "en-us" }},
+  {{- with .Params.cover.image }}
+  {{- if $.Params.cover.relative }}
+  "image": {{ path.Join $.RelPermalink . | absURL }},
+  {{- else }}
+  "image": {{ . | absURL }},
+  {{- end }}
+  {{- else }}
+  {{- with index (partial "templates/_funcs/get-page-images" .) 0 }}
+  "image": {{ .Permalink }},
+  {{- end }}
+  {{- end }}
+  "datePublished": {{ .PublishDate }},
+  "dateModified": {{ .Lastmod }},
+  {{- with .Params.author | default site.Params.author }}
+  {{- if reflect.IsSlice . }}
+  "author": [
+    {{- range $i, $author := . }}
+    {{- if $i }},{{ end }}
+    { "@type": "Person", "name": {{ $author }} }
+    {{- end }}
+  ],
+  {{- else }}
+  "author": { "@type": "Person", "name": {{ . }} },
+  {{- end }}
+  {{- end }}
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": {{ .Permalink }}
+  },
+  "publisher": {
+    "@type": {{ $publisherType }},
+    "name": {{ site.Title }},
+    "logo": {
+      "@type": "ImageObject",
+      "url": {{ $schemaLogo }},
+      "width": 256,
+      "height": 256
+    }
+  }
+}
+</script>
+{{- with .Params.faq }}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {{- range $i, $item := . -}}
+    {{- if $i }},{{ end }}
+    {
+      "@type": "Question",
+      "name": {{ $item.question | plainify }},
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": {{ $item.answer | plainify }}
+      }
+    }
+    {{- end }}
+  ]
+}
+</script>
+{{- end }}
+{{- end }}
+{{- end -}}

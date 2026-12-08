@@ -12,9 +12,19 @@ enableRobotsTXT = true
     mediaType = "text/plain"
     baseName = "llms"
     isPlainText = true
+  [outputFormats.llmsfull]
+    mediaType = "text/plain"
+    baseName = "llms-full"
+    isPlainText = true
+  [outputFormats.markdown]
+    mediaType = "text/markdown"
+    baseName = "index"
+    isPlainText = true
+    rel = "alternate"
 
 [outputs]
-  home = ["HTML", "RSS", "JSON", "llms"]
+  home = ["HTML", "RSS", "JSON", "llms", "llmsfull"]
+  page = ["HTML", "markdown"]
 
 [related]
   includeNewer = true
@@ -60,6 +70,11 @@ enableRobotsTXT = true
     safari_pinned_tab = "/safari-pinned-tab.svg?v=pipboy"
     theme_color = "#06140a"
     msapplication_TileColor = "#06140a"
+
+  [params.schema]
+    publisherType = "Organization"
+    logo = "/pipboy-master.png"
+    sameAs = ["https://github.com/vinhthang"]
 
   [params.homeInfoParams]
     Title = "Hi, I’m Thang Hoang — Systems & AI Infrastructure Engineer"

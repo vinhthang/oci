@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import struct
+import tomllib
 from pathlib import Path
 
 import yaml
@@ -181,3 +182,122 @@ def test_hugo_toml_configuration() -> None:
     assert "?v=pipboy" in config_text, "hugo.toml must cache-bust favicons with ?v=pipboy"
     head_text = (LAYOUTS_DIR / "_partials" / "extend_head.html").read_text(encoding="utf-8")
     assert "?v=pipboy" in head_text, "extend_head.html must cache-bust favicon.svg with ?v=pipboy"
+
+
+def _read_frontmatter(path: Path) -> tuple[dict, str]:
+    assert path.is_file(), f"Missing {path.relative_to(REPO_ROOT)}"
+    match = re.match(r"^---\n(.*?)\n---\n(.*)$", path.read_text(encoding="utf-8"), re.S)
+    assert match, f"{path.name}: missing YAML --- frontmatter block"
+    fm = yaml.safe_load(match.group(1))
+    assert isinstance(fm, dict), f"{path.name}: frontmatter must be a YAML mapping"
+    return fm, match.group(2)
+
+
+def test_blog_agent_markdown_and_llms_templates() -> None:
+    config = tomllib.loads((BLOG_DIR / "hugo.toml").read_text(encoding="utf-8"))
+    formats = config["outputFormats"]
+    assert {"llms", "llmsfull", "markdown"} <= formats.keys()
+    assert formats["llmsfull"]["baseName"] == "llms-full"
+    markdown = formats["markdown"]
+    assert markdown["mediaType"] == "text/markdown"
+    assert markdown["baseName"] == "index"
+    assert markdown["isPlainText"] is True
+    assert markdown["rel"] == "alternate"
+    assert {"llms", "llmsfull"} <= set(config["outputs"]["home"])
+    assert config["outputs"]["page"] == ["HTML", "markdown"]
+
+    for page in ("archives", "search"):
+        fm, _ = _read_frontmatter(BLOG_DIR / "content" / f"{page}.md")
+        assert fm.get("outputs") == ["HTML"], f"{page}.md should emit HTML only"
+
+    index_path = LAYOUTS_DIR / "home.llms.txt"
+    corpus_path = LAYOUTS_DIR / "home.llmsfull.txt"
+    article_path = LAYOUTS_DIR / "single.md"
+    for path in (index_path, corpus_path, article_path):
+        assert path.is_file(), f"Missing {path.relative_to(REPO_ROOT)}"
+
+    index = index_path.read_text(encoding="utf-8")
+    assert "# {{ site.Title }}" in index
+    assert re.search(r"^> .*llms-full\.txt", index, re.M)
+    assert 'where site.RegularPages "Section" "posts"' in index
+    assert re.search(r'^- .*printf "%sindex\.md" .*\.Permalink.*\.Description', index, re.M)
+
+    corpus = corpus_path.read_text(encoding="utf-8")
+    assert 'where site.RegularPages "Section" "posts"' in corpus
+    assert "$p.RawContent" in corpus
+    assert '(Updated: {{ $p.Lastmod.Format "2006-01-02" }})' in corpus
+    assert "with $p.Description" in corpus
+    assert "with $p.Params.tags" in corpus
+
+    article = article_path.read_text(encoding="utf-8")
+    assert "# {{ .Title }}" in article
+    assert "{{ .Permalink }}" in article
+    assert "{{ .RawContent" in article
+
+
+def test_blog_taxonomy_noindex_and_schema_json() -> None:
+    for taxonomy in ("tags", "categories"):
+        fm, _ = _read_frontmatter(BLOG_DIR / "content" / taxonomy / "_index.md")
+        assert fm["params"]["robotsNoIndex"] is True
+        assert fm["sitemap"]["disable"] is True
+        assert fm["cascade"]["params"]["robotsNoIndex"] is True
+        assert fm["cascade"]["sitemap"]["disable"] is True
+
+    fm, _ = _read_frontmatter(BLOG_DIR / "content" / "search.md")
+    assert fm["params"]["robotsNoIndex"] is True
+    assert fm["sitemap"]["disable"] is True
+
+    config_text = (BLOG_DIR / "hugo.toml").read_text(encoding="utf-8")
+    assert "[params.schema]" in config_text
+    assert 'logo = "/pipboy-master.png"' in config_text
+    assert 'sameAs = ["https://github.com/vinhthang"]' in config_text
+
+    schema_path = LAYOUTS_DIR / "_partials" / "templates" / "schema_json.html"
+    assert schema_path.is_file(), "Missing PaperMod JSON-LD override"
+    schema = schema_path.read_text(encoding="utf-8")
+    assert "site.Params.schema.logo" in schema
+    assert '"width": 256' in schema
+    assert '"height": 256' in schema
+    assert '"@type": "FAQPage"' in schema
+
+    for post in sorted(POSTS_DIR.glob("*.md")):
+        fm, _ = _read_frontmatter(post)
+        assert fm.get("weight", 0) in (None, 0), f"{post.name}: weight overrides chronological order"
+
+
+def _assert_visible_faq(faq: object, body: str, minimum: int) -> None:
+    assert isinstance(faq, list) and len(faq) >= minimum
+    section = re.search(r"^## Frequently Asked Questions[ \t]*\n(.*?)(?=^#{1,2} |\Z)", body, re.M | re.S)
+    assert section, "Missing visible Frequently Asked Questions section"
+    for item in faq:
+        assert isinstance(item, dict)
+        question, answer = item.get("question"), item.get("answer")
+        assert isinstance(question, str) and question.strip()
+        assert isinstance(answer, str) and answer.strip()
+        assert question in section.group(1), f"FAQ question missing from body: {question}"
+
+
+def test_oci_cluster_seo_and_crosslinks() -> None:
+    capacity = "snagging-oracle-always-free-arm-ampere"
+    upgrade = "upgrade-oracle-always-free-arm-4-ocpu-24gb-payg-zero-cost"
+    fleet = "building-my-always-free-cloud"
+    hybrid = "hybrid-k3s-kubernetes-architecture-2026"
+
+    fm, body = _read_frontmatter(POSTS_DIR / f"{capacity}.md")
+    assert "Oracle Cloud Always Free ARM64" in fm["title"]
+    assert "out of host capacity" in fm["title"].lower()
+    assert str(fm.get("lastmod", "")).startswith("2026-12-")
+    assert f"](/posts/{upgrade}/)" in "\n".join(body.splitlines()[:45])
+    _assert_visible_faq(fm.get("faq"), body, minimum=3)
+
+    fm, body = _read_frontmatter(POSTS_DIR / f"{upgrade}.md")
+    assert str(fm.get("lastmod", "")).startswith("2026-12-")
+    for term in ("idle", "20%", "growpart", "resize2fs", "$100"):
+        assert term in body.lower(), f"Upgrade post is missing {term!r}"
+    for slug in (capacity, fleet, hybrid):
+        assert f"](/posts/{slug}/)" in body, f"Upgrade post is missing a link to {slug}"
+    _assert_visible_faq(fm.get("faq"), body, minimum=4)
+
+    for slug in (fleet, hybrid):
+        _, body = _read_frontmatter(POSTS_DIR / f"{slug}.md")
+        assert f"](/posts/{upgrade}/)" in body, f"{slug} is missing a link to the upgrade post"

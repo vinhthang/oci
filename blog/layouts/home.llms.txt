@@ -1,0 +1,20 @@
+# {{ site.Title }}
+
+> {{ site.Params.description }} The full corpus is available in llms-full.txt.
+
+- [Full Technical Corpus (llms-full.txt)]({{ "llms-full.txt" | absURL }}): Complete concatenated raw Markdown of all engineering articles on {{ site.BaseURL }}
+- [RSS Feed]({{ "index.xml" | absURL }}): Syndication feed for new infrastructure, Kubernetes, and multi-agent articles
+
+## Articles (Raw Markdown)
+{{- range $p := (where site.RegularPages "Section" "posts").ByDate.Reverse }}
+{{- if not $p.Params.searchHidden }}
+- [{{ $p.Title }}]({{ printf "%sindex.md" $p.Permalink }}): {{ or $p.Description ($p.Summary | plainify) }}
+{{- end }}
+{{- end }}
+
+## Optional (HTML Entrypoints)
+{{- range $p := (where site.RegularPages "Section" "posts").ByDate.Reverse }}
+{{- if not $p.Params.searchHidden }}
+- [{{ $p.Title }} (HTML)]({{ $p.Permalink }})
+{{- end }}
+{{- end }}

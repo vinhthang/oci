@@ -1,0 +1,23 @@
+# {{ site.Title }} — Full Technical Corpus
+
+> {{ site.Params.description }}
+> Index: {{ "llms.txt" | absURL }} | Canonical Site: {{ site.BaseURL }}
+{{- range $p := (where site.RegularPages "Section" "posts").ByDate.Reverse }}
+{{- if not $p.Params.searchHidden }}
+
+================================================================================
+# {{ $p.Title }}
+
+- **Canonical URL:** {{ $p.Permalink }}
+- **Raw Markdown URL:** {{ printf "%sindex.md" $p.Permalink }}
+- **Published:** {{ $p.Date.Format "2006-01-02" }}{{ if ne ($p.Lastmod.Format "2006-01-02") ($p.Date.Format "2006-01-02") }} (Updated: {{ $p.Lastmod.Format "2006-01-02" }}){{ end }}
+{{- with $p.Description }}
+- **Summary:** {{ . }}
+{{- end }}
+{{- with $p.Params.tags }}
+- **Tags:** {{ delimit . ", " }}
+{{- end }}
+
+{{ $p.RawContent }}
+{{- end }}
+{{- end }}

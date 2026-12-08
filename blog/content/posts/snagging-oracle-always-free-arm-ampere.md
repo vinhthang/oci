@@ -1,9 +1,10 @@
 ---
-title: How to Snag the Elusive Oracle Cloud Always Free ARM64 Ampere A1 Instance
-description: Working Python OCI SDK provisioner script with exponential backoff to bypass Out of host capacity errors and claim Always Free ARM64.
-summary: Why manual OCI Ampere A1 creation fails and the exact Python OCI SDK polling script used to secure a 4 OCPU / 24 GB Always Free ARM64 VM.
+title: "Oracle Cloud Always Free ARM64 'Out of Host Capacity' Fix: Python SDK Auto-Provisioner & PAYG Bypass"
+description: "Fix OCI 'Out of host capacity' for VM.Standard.A1.Flex with a Python SDK auto-provisioner or a quota-locked PAYG upgrade within the $0/month allowance."
+summary: "Why OCI Ampere A1 launches hit capacity errors, how Python SDK polling landed a 2 OCPU / 12 GB VM, and when quota-locked PAYG can get you to 4 OCPUs / 24 GB."
 author: Thang Hoang
 date: 2026-08-24 18:45:00+07:00
+lastmod: "2026-12-08T15:30:00+07:00"
 draft: false
 showToc: true
 TocOpen: true
@@ -19,13 +20,22 @@ tags:
 - DevOps
 - Automation
 - Always Free
+faq:
+  - question: "Why does Oracle Cloud say 'Out of host capacity' for VM.Standard.A1.Flex?"
+    answer: "OCI has no available A1 host capacity for the requested shape in that availability domain. Try another availability domain in your home region, request a smaller shape, or retry after a delay."
+  - question: "Does upgrading an Oracle Cloud account to PAYG fix 'Out of host capacity' at $0/month?"
+    answer: "PAYG can give you access to a larger capacity pool, and A1 usage within the paid tenancy's free allowance costs $0. Host availability still varies. Set root compartment quotas and check your tenancy's allowance before resizing."
+  - question: "What polling interval avoids HTTP 429 rate limits when auto-provisioning OCI Ampere A1?"
+    answer: "Start with 30 seconds between capacity retries. This script waits 60 seconds after HTTP 429. Increase the delay if throttling persists and honor Retry-After when OCI provides it."
 ---
 
 If you have ever tried to launch an **ARM64 Ampere A1 Flex** compute instance on **Oracle Cloud Infrastructure (OCI) Always Free**, you have almost certainly encountered this dreaded error message:
 
 > `500-InternalError: Out of host capacity for shape VM.Standard.A1.Flex in availability domain...`
 
-Oracle's Always Free tier offers one of the most generous compute allowances in the industry—**up to 4 OCPUs and 24 GB RAM** on enterprise-grade Ampere Altra ARM64 processors. Because of this, capacity in popular data centers (like Tokyo, Seoul, Ashburn, Frankfurt, and Singapore) is constantly saturated.
+OCI currently documents **`1,500 OCPU-hours` and `9,000 GB-hours` per month** for Free Tier, equivalent to **`2 OCPUs` and `12 GB RAM`** running 24/7. The paid tenancy allowance is **`3,000 OCPU-hours` and `18,000 GB-hours` per month**, enough for **`4 OCPUs` and `24 GB RAM`** running 24/7. Either tenancy can hit a host-capacity error. [OCI Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm#compute) · [OCI price list](https://www.oracle.com/cloud/price-list/#compute)
+
+> **PAYG Bypass (Zero Polling):** Want **4 OCPUs, 24 GB RAM, and 100 GB disk** without a polling script? Set the root tenancy quotas first, then follow [Upgrading Oracle Cloud Always Free ARM64 from 2 OCPU / 12 GB to 4 OCPU / 24 GB at $0/Month](/posts/upgrade-oracle-always-free-arm-4-ocpu-24gb-payg-zero-cost/). Launch and resize timing depend on host availability.
 
 Clicking "Create" manually in the web console is an exercise in futility. In this post, I will share the exact automated strategy and Python script we used to reliably capture our **`arm10`** powerhouse instance.
 
@@ -66,8 +76,8 @@ IMAGE_ID       = "ocid1.image.oc1..example_oracle_linux_arm64_image_ocid"
 SSH_PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@workstation"
 
 INSTANCE_NAME  = "arm10"
-OCPUS          = 2       # 2 OCPUs (out of 4 free allowed)
-MEMORY_IN_GBS  = 12      # 12 GB RAM (out of 24 GB free allowed)
+OCPUS          = 2       # CPU requested to fit a smaller host slot
+MEMORY_IN_GBS  = 12      # RAM requested to fit the same host slot
 BOOT_VOLUME_GB = 50      # Boot volume size in GB
 
 def create_instance_client():
@@ -142,9 +152,9 @@ if __name__ == "__main__":
 
 ## 💡 4 Essential Tips for Maximum Success
 
-### 1. Don't Request All 4 OCPUs / 24 GB in a Single Chunk
-* While Oracle allows up to 4 OCPUs and 24 GB RAM for free, requesting a smaller shape (such as **2 OCPUs and 12 GB RAM**) has a **substantially higher probability of succeeding** because smaller memory blocks are freed up more frequently.
-* You can always resize the instance later or run a secondary worker!
+### 1. Start With a Smaller A1 Shape
+* The script requests **2 OCPUs and 12 GB RAM** to fit smaller openings on saturated A1 hosts. A smaller shape can launch sooner because it needs fewer cores and less memory free on the same host. If this request still fails, try an even smaller shape.
+* Check your tenancy's remaining A1 allowance before launching. You can resize later when capacity is available and your tenancy's limits and quotas allow it.
 
 ### 2. Run the Script on an Existing Free Micro Instance
 * Instead of running the script on your local laptop (which goes to sleep when closed), run the provisioning script in a `tmux` or `systemd` background session on an existing **AMD64 E2.1.Micro (`amd10`)** instance within the same Oracle Cloud region.
@@ -169,4 +179,23 @@ Using this exact method, our script caught a capacity window and successfully sp
 
 With a little patience and automation, you can unlock enterprise-grade cloud compute completely for free! 🚀☁️
 
-> **Next Step:** Already claimed a `2 OCPU / 12 GB` instance and want the full ceiling without risking a bill? Read [Upgrading Oracle Cloud Always Free ARM64 from 2 OCPU / 12 GB to 4 OCPU / 24 GB at $0/Month](/posts/upgrade-oracle-always-free-arm-4-ocpu-24gb-payg-zero-cost/).
+## Frequently Asked Questions
+
+### Why does Oracle Cloud say 'Out of host capacity' for VM.Standard.A1.Flex?
+
+OCI has no available A1 host capacity for the requested shape in that availability domain. Try another availability domain in your home region, request a smaller shape, or retry after a delay.
+
+### Does upgrading an Oracle Cloud account to PAYG fix 'Out of host capacity' at $0/month?
+
+PAYG can give you access to a larger capacity pool, and A1 usage within the paid tenancy's free allowance costs $0. Host availability still varies. Set root compartment quotas and check your tenancy's allowance before resizing.
+
+### What polling interval avoids HTTP 429 rate limits when auto-provisioning OCI Ampere A1?
+
+Start with 30 seconds between capacity retries. This script waits 60 seconds after HTTP 429. Increase the delay if throttling persists and honor Retry-After when OCI provides it.
+
+> **Oracle Cloud Always Free `$0` Production Series**
+>
+> 1. [Build a production cloud on an AMD Micro VM](/posts/building-my-always-free-cloud/)
+> 2. [Provision an ARM64 Ampere A1 instance](/posts/snagging-oracle-always-free-arm-ampere/) (this post)
+> 3. [Resize Ampere A1 on quota-locked PAYG](/posts/upgrade-oracle-always-free-arm-4-ocpu-24gb-payg-zero-cost/)
+> 4. [Build a hybrid K3s fleet](/posts/hybrid-k3s-kubernetes-architecture-2026/)

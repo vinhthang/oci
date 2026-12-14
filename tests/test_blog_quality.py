@@ -50,6 +50,7 @@ def test_blog_static_favicons_and_og_banner() -> None:
         "images/diagrams/multi-cloud-fleet.svg",
         "images/diagrams/agy-usage-monitor-architecture.svg",
         "images/diagrams/rex-webui-architecture.svg",
+        "images/diagrams/spec-driven-v3-architecture.svg",
     ):
         svg_path = STATIC_DIR / svg_rel
         assert svg_path.is_file(), f"Missing SVG static asset: blog/static/{svg_rel}"
@@ -109,7 +110,7 @@ def test_blog_layouts_mermaid_katex_and_retention() -> None:
 
 def test_all_blog_posts_frontmatter_and_seo() -> None:
     posts = sorted(POSTS_DIR.glob("*.md"))
-    assert len(posts) >= 25, f"Expected at least 25 blog posts, found {len(posts)}"
+    assert len(posts) >= 26, f"Expected at least 26 blog posts, found {len(posts)}"
     assert (POSTS_DIR / "agy-usage-monitor-clean-room-mcp-app-telemetry.md").is_file(), (
         "Missing agy-usage-monitor-clean-room-mcp-app-telemetry.md blog post"
     )
@@ -118,6 +119,9 @@ def test_all_blog_posts_frontmatter_and_seo() -> None:
     )
     assert (POSTS_DIR / "rex-webui-multi-host-terminal-workbench-wasm-ssh.md").is_file(), (
         "Missing rex-webui-multi-host-terminal-workbench-wasm-ssh.md blog post"
+    )
+    assert (POSTS_DIR / "spec-driven-v3-five-document-lifecycle-parallel-agent-governance.md").is_file(), (
+        "Missing spec-driven-v3-five-document-lifecycle-parallel-agent-governance.md blog post"
     )
 
     issues: list[str] = []
@@ -301,3 +305,15 @@ def test_oci_cluster_seo_and_crosslinks() -> None:
     for slug in (fleet, hybrid):
         _, body = _read_frontmatter(POSTS_DIR / f"{slug}.md")
         assert f"](/posts/{upgrade}/)" in body, f"{slug} is missing a link to the upgrade post"
+
+
+def test_spec_driven_v3_post_faq_and_crosslinks() -> None:
+    v3_slug = "spec-driven-v3-five-document-lifecycle-parallel-agent-governance"
+    sep_slug = "two-stage-spec-driven-development-ai-review"
+
+    fm, body = _read_frontmatter(POSTS_DIR / f"{v3_slug}.md")
+    assert f"](/posts/{sep_slug}/)" in body, f"{v3_slug} is missing a link to {sep_slug}"
+    _assert_visible_faq(fm.get("faq"), body, minimum=3)
+
+    _, sep_body = _read_frontmatter(POSTS_DIR / f"{sep_slug}.md")
+    assert f"](/posts/{v3_slug}/)" in sep_body, f"{sep_slug} is missing a link to {v3_slug}"

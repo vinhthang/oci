@@ -4,6 +4,7 @@ description: 'Preventing AI coding drift with two-stage spec-driven development:
 summary: Inside a two-stage spec-driven workflow where AI agents write 5-document specs and pass adversarial multi-model reviews prior to coding.
 author: Thang Hoang
 date: '2026-09-23T00:30:00+07:00'
+lastmod: '2026-12-14T13:45:00+07:00'
 draft: false
 categories:
 - AI Engineering
@@ -21,6 +22,8 @@ tags:
 ---
 
 When software engineers collaborate with autonomous AI coding agents, the default workflow is almost always **chat-and-code**: describe a feature in natural language, watch the model propose a code diff, test it, and iterate.
+
+> **Update (Dec 2026):** This two-stage workflow has since evolved into the standalone [**Spec-Driven Plugin v3.2**](/posts/spec-driven-v3-five-document-lifecycle-parallel-agent-governance/)—replacing `PreToolUse` hooks with zero-hook five-document packages, `First entered In-Testing` delta history, ADR Inversion Bounds, and a stdlib parallel `- Files:` DAG validator across Antigravity 2.0, Codex, and Gemini Web.
 
 For small, single-function scripts, this works reasonably well. But for production-grade distributed systems, microservices, and multi-module architectures, this approach invariably breaks down. 
 

@@ -140,6 +140,9 @@ oauth2Proxy:
 otelCollector:
   enabled: true
   image: docker.io/otel/opentelemetry-collector-contrib:0.119.0
+  edgeGatewayInternalIp: "10.0.0.235"
+  httpcheckInterval: "60s"
+  httpcheckTimeout: "10s"
   resources:
     limits:
       memory: 256Mi

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import yaml
 
@@ -1100,3 +1102,59 @@ def test_rex_webui_deployment_secret_hygiene_and_nonroot(
     assert len(matched) == 1
     assert (matched[0].get("metadata") or {}).get("namespace") == "apps"
     assert ((matched[0].get("metadata") or {}).get("annotations") or {}).get("helm.sh/resource-policy") == "keep"
+
+
+def test_otel_collector_internal_vcn_hostaliases_and_deduped_httpcheck(
+    vinhthang_fleet_default_docs: list[dict[str, Any]],
+) -> None:
+    cms = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "ConfigMap" and (d.get("metadata") or {}).get("name") == "otel-collector-config"
+    ]
+    assert len(cms) == 1, "Expected ConfigMap/otel-collector-config"
+    cm = cms[0]
+    assert (cm.get("metadata") or {}).get("namespace") == "observability"
+
+    otel_cfg = yaml.safe_load((cm.get("data") or {})["config.yaml"])
+    httpcheck = (otel_cfg.get("receivers") or {}).get("httpcheck") or {}
+    assert httpcheck.get("collection_interval") == "60s", (
+        f"Expected httpcheck collection_interval=60s, got {httpcheck.get('collection_interval')!r}"
+    )
+
+    endpoints = [t.get("endpoint") for t in (httpcheck.get("targets") or []) if isinstance(t, dict)]
+    assert "https://git.vinhthang.dev/api/healthz" in endpoints
+    assert "https://rex.vinhthang.dev/api/health" in endpoints
+    for redundant in (
+        "https://blog.vinhthang.dev",
+        "https://vietcalendar.vinhthang.dev",
+        "https://attention.vinhthang.dev/api/health",
+    ):
+        assert redundant not in endpoints, f"Redundant alias target {redundant!r} should be removed"
+
+    deps = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "Deployment" and (d.get("metadata") or {}).get("name") == "otel-collector"
+    ]
+    assert len(deps) == 1, "Expected Deployment/otel-collector"
+    dep = deps[0]
+    assert (dep.get("metadata") or {}).get("namespace") == "observability"
+
+    anns = ((dep.get("spec") or {}).get("template") or {}).get("metadata", {}).get("annotations") or {}
+    checksum = anns.get("checksum/config", "")
+    assert re.fullmatch(r"[0-9a-f]{64}", checksum), (
+        f"Deployment/otel-collector must expose 64-hex checksum/config annotation, got {checksum!r}"
+    )
+
+    pod_spec = ((dep.get("spec") or {}).get("template") or {}).get("spec") or {}
+    host_aliases = pod_spec.get("hostAliases") or []
+    vcn_aliases = [ha for ha in host_aliases if ha.get("ip") == "10.0.0.235"]
+    assert len(vcn_aliases) == 1, f"Expected hostAliases entry for 10.0.0.235, got {host_aliases!r}"
+    mapped_hosts = set(vcn_aliases[0].get("hostnames") or [])
+
+    expected_hosts = {
+        urlparse(ep).hostname
+        for ep in endpoints
+        if isinstance(ep, str) and ep.startswith("https://") and (urlparse(ep).hostname or "").endswith("vinhthang.dev")
+    }
+    missing_hosts = sorted(h for h in expected_hosts if h not in mapped_hosts)
+    assert not missing_hosts, f"Missing vinhthang.dev hostAliases on Deployment/otel-collector: {missing_hosts}"

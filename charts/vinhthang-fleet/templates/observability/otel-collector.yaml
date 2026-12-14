@@ -1,3 +1,35 @@
+{{- $edgeIp := .Values.otelCollector.edgeGatewayInternalIp | default "10.0.0.235" -}}
+{{- $interval := .Values.otelCollector.httpcheckInterval | default "60s" -}}
+{{- $timeout := .Values.otelCollector.httpcheckTimeout | default "10s" -}}
+{{- $vcnTargets := list
+  (dict "host" "vinhthang.dev" "path" "")
+  (dict "host" "api.vinhthang.dev" "path" "/")
+  (dict "host" "music.vinhthang.dev" "path" "")
+  (dict "host" "files.vinhthang.dev" "path" "")
+  (dict "host" "analytics.vinhthang.dev" "path" "")
+  (dict "host" "grafana.vinhthang.dev" "path" "")
+  (dict "host" "ai.vinhthang.dev" "path" "")
+  (dict "host" "memos.vinhthang.dev" "path" "")
+  (dict "host" "webhook.vinhthang.dev" "path" "")
+  (dict "host" "auth.vinhthang.dev" "path" "/ping")
+  (dict "host" "vault.vinhthang.dev" "path" "/alive")
+  (dict "host" "attention-metrics-server.vinhthang.dev" "path" "/api/health")
+  (dict "host" "status.vinhthang.dev" "path" "")
+  (dict "host" "review.vinhthang.dev" "path" "/api/health")
+  (dict "host" "openviking.vinhthang.dev" "path" "/health")
+  (dict "host" "reader.vinhthang.dev" "path" "")
+  (dict "host" "collab.vinhthang.dev" "path" "")
+  (dict "host" "weaviate.vinhthang.dev" "path" "/v1/.well-known/live")
+  (dict "host" "adguard.vinhthang.dev" "path" "")
+  (dict "host" "git.vinhthang.dev" "path" "/api/healthz")
+  (dict "host" "rex.vinhthang.dev" "path" "/api/health")
+-}}
+{{- $targetEntries := list -}}
+{{- range $vcnTargets -}}
+{{- $targetEntries = append $targetEntries (printf "      - endpoint: \"https://%s%s\"\n        method: GET\n        timeout: %s" .host .path $timeout) -}}
+{{- end -}}
+{{- $targetEntries = append $targetEntries (printf "      - endpoint: \"http://10.10.0.4:8088/anon/\"\n        method: GET\n        timeout: %s" $timeout) -}}
+{{- $otelConfig := printf "extensions:\n  health_check:\n    endpoint: 0.0.0.0:13133\n\nreceivers:\n  otlp:\n    protocols:\n      grpc:\n        endpoint: 0.0.0.0:4317\n      http:\n        endpoint: 0.0.0.0:4318\n  httpcheck:\n    collection_interval: %s\n    targets:\n%s\n\nprocessors:\n  batch:\n    timeout: 5s\n    send_batch_size: 256\n\nexporters:\n  prometheus:\n    endpoint: 0.0.0.0:8889\n  debug:\n    verbosity: basic\n\nservice:\n  extensions: [health_check]\n  pipelines:\n    metrics:\n      receivers: [otlp, httpcheck]\n      processors: [batch]\n      exporters: [prometheus]\n    logs:\n      receivers: [otlp]\n      processors: [batch]\n      exporters: [debug]\n    traces:\n      receivers: [otlp]\n      processors: [batch]\n      exporters: [debug]\n" $interval (join "\n" $targetEntries) -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,93 +39,7 @@ metadata:
     app: otel-collector
 data:
   config.yaml: |
-    extensions:
-      health_check:
-        endpoint: 0.0.0.0:13133
-
-    receivers:
-      otlp:
-        protocols:
-          grpc:
-            endpoint: 0.0.0.0:4317
-          http:
-            endpoint: 0.0.0.0:4318
-      httpcheck:
-        collection_interval: 15s
-        targets:
-          - endpoint: "https://vinhthang.dev"
-            method: GET
-          - endpoint: "https://api.vinhthang.dev/"
-            method: GET
-          - endpoint: "https://music.vinhthang.dev"
-            method: GET
-          - endpoint: "https://files.vinhthang.dev"
-            method: GET
-          - endpoint: "https://analytics.vinhthang.dev"
-            method: GET
-          - endpoint: "https://grafana.vinhthang.dev"
-            method: GET
-          - endpoint: "https://ai.vinhthang.dev"
-            method: GET
-          - endpoint: "https://memos.vinhthang.dev"
-            method: GET
-          - endpoint: "https://webhook.vinhthang.dev"
-            method: GET
-          - endpoint: "https://auth.vinhthang.dev/ping"
-            method: GET
-          - endpoint: "https://vault.vinhthang.dev/alive"
-            method: GET
-          - endpoint: "https://attention-metrics-server.vinhthang.dev/api/health"
-            method: GET
-          - endpoint: "https://status.vinhthang.dev"
-            method: GET
-          - endpoint: "https://review.vinhthang.dev/api/health"
-            method: GET
-          - endpoint: "https://openviking.vinhthang.dev/health"
-            method: GET
-          - endpoint: "https://reader.vinhthang.dev"
-            method: GET
-          - endpoint: "https://collab.vinhthang.dev"
-            method: GET
-          - endpoint: "https://weaviate.vinhthang.dev/v1/.well-known/live"
-            method: GET
-          - endpoint: "https://vietcalendar.vinhthang.dev"
-            method: GET
-          - endpoint: "https://blog.vinhthang.dev"
-            method: GET
-          - endpoint: "https://attention.vinhthang.dev/api/health"
-            method: GET
-          - endpoint: "https://adguard.vinhthang.dev"
-            method: GET
-          - endpoint: "http://10.10.0.4:8088/anon/"
-            method: GET
-
-    processors:
-      batch:
-        timeout: 5s
-        send_batch_size: 256
-
-    exporters:
-      prometheus:
-        endpoint: 0.0.0.0:8889
-      debug:
-        verbosity: basic
-
-    service:
-      extensions: [health_check]
-      pipelines:
-        metrics:
-          receivers: [otlp, httpcheck]
-          processors: [batch]
-          exporters: [prometheus]
-        logs:
-          receivers: [otlp]
-          processors: [batch]
-          exporters: [debug]
-        traces:
-          receivers: [otlp]
-          processors: [batch]
-          exporters: [debug]
+{{ $otelConfig | indent 4 }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -113,9 +59,17 @@ spec:
     metadata:
       labels:
         app: otel-collector
+      annotations:
+        checksum/config: {{ $otelConfig | sha256sum | quote }}
     spec:
       nodeSelector:
         kubernetes.io/hostname: {{ .Values.global.armNodeHostname }}
+      hostAliases:
+        - ip: {{ $edgeIp | quote }}
+          hostnames:
+            {{- range $vcnTargets }}
+            - {{ .host | quote }}
+            {{- end }}
       containers:
         - name: otel-collector
           image: {{ .Values.otelCollector.image }}

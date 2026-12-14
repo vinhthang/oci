@@ -182,3 +182,5 @@ We ran an identical, standardized benchmark suite across **5 environments**:
   * **Caddy Ingress & TLS Termination**: Caddy uses < 30 MB RAM and < 2% CPU to handle all public domain routing.
   * **2 Free Dedicated Public IPv4s**: OCI includes static public IPs for free.
   * **Zero-Trust Bastion & WireGuard Mesh**: Encrypted overlay networking between private subnets and cross-cloud nodes.
+
+> **Related in the Series:** [Architecting a Hybrid K3s Fleet](/posts/hybrid-k3s-kubernetes-architecture-2026/) · [The Tailscale Hybrid K3s Failure Post-Mortem](/posts/the-tailscale-k3s-hybrid-cloud-failure/) · [Unbuffered WireGuard `wg0` Audio Streaming on `gce10`](/posts/web-reader-bilingual-audio-streaming-wireguard-edge/)

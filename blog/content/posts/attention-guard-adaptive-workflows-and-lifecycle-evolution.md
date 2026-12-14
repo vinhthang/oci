@@ -242,3 +242,5 @@ By pairing strict execution boundaries with **adaptive ergonomics**, **reusable 
 
 Explore the open-source implementation and star the project on GitHub:
 👉 **[github.com/vinhthang/antigravity-attention-guard-plugin](https://github.com/vinhthang/antigravity-attention-guard-plugin)**
+
+> **Related in the Series:** [Attention Guard 2.0 State Machine](/posts/attention-guard-2/) · [Spec-Driven Development v3.2](/posts/spec-driven-v3-five-document-lifecycle-parallel-agent-governance/) · [AGY Usage Monitor MCP Telemetry](/posts/agy-usage-monitor-clean-room-mcp-app-telemetry/)

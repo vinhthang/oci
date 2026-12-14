@@ -30,3 +30,5 @@ This blog is built using **[Hugo](https://gohugo.io/)** with the **[PaperMod](ht
 
 ---
 *Built with ❤️ on Oracle Linux 10 (`amd10` in Tokyo).*
+
+> **Related in the Series:** [Build a Production Home Cloud on Oracle Always Free](/posts/building-my-always-free-cloud/) · [Upgrade ARM64 to 4 OCPU / 24 GB at $0/mo](/posts/upgrade-oracle-always-free-arm-4-ocpu-24gb-payg-zero-cost/) · [Architecting a Hybrid K3s Fleet](/posts/hybrid-k3s-kubernetes-architecture-2026/)

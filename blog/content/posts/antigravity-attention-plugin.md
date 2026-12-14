@@ -267,3 +267,5 @@ Antigravity reloads plugins dynamically without needing an IDE restart.
 ## Conclusion
 
 Massive context windows are a superpower, but without architectural guardrails, entropy always wins. By combining hardware-level tool interception, automated token compression, dynamic rule injection, and strict subagent governance, the Antigravity Attention Guard Plugin ensures that agents remain reliable, disciplined, and obedient—whether on turn 1 or turn 100.
+
+> **Related in the Series:** [Why 1M-Token Context Windows Cause Attention Dilution](/posts/attention-dilution-context-windows-agents/) · [Open-Sourcing the Attention Guard Plugin](/posts/attention-guard-open-source-plugin/) · [Attention Guard 2.0 State Machine](/posts/attention-guard-2/) · [Adaptive Workflows & Flash Tiering](/posts/attention-guard-adaptive-workflows-and-lifecycle-evolution/)

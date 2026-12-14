@@ -119,3 +119,5 @@ Relational data and AI vector embeddings converge in our **PostgreSQL 18.6** ins
 By bridging **AnythingLLM** with the autonomous capabilities of the **Antigravity CLI (`agy`)** and the speed of **PostgreSQL 18 + `pgvector`**, we've transformed a simple cloud server into an intelligent, self-healing developer companion that can build, maintain, and expand its own environment.
 
 *Stay tuned for more deep dives into autonomous AI and cloud architecture on [vinhthang.dev](https://vinhthang.dev)!*
+
+> **Related in the Series:** [Architecting a Hybrid K3s Fleet](/posts/hybrid-k3s-kubernetes-architecture-2026/) · [AI Incident Commander Autonomous SRE](/posts/ai-incident-commander/) · [AGY Usage Monitor MCP Telemetry](/posts/agy-usage-monitor-clean-room-mcp-app-telemetry/)

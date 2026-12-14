@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+Sitemap: {{ "sitemap.xml" | absURL }}
+# LLM & AI Agent Discovery: {{ "llms.txt" | absURL }}
+# Full Markdown Corpus: {{ "llms-full.txt" | absURL }}

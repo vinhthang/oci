@@ -21,6 +21,13 @@ tags:
 - Code Review
 - PostgreSQL
 - Always Free
+faq:
+  - question: "Why does git.vinhthang.dev omit Caddy Google OAuth2 SSO?"
+    answer: "Git CLI clients and forgejo-git-tool authenticate with Personal Access Tokens or HTTP Basic auth, so a cookie-based forward_auth gate would answer API requests with HTTP 302 login redirects. Instead, Caddy enforces strip_auth_headers while Forgejo enforces REQUIRE_SIGNIN_VIEW=true, DISABLE_REGISTRATION=true, and scoped tokens."
+  - question: "How do parallel AI coding agents avoid overwriting each other in Forgejo?"
+    answer: "Issues declare disjoint Owned Files paths via forgejo-git-tool so workers edit non-overlapping modules inside isolated local git worktrees (~/worktrees/<repo>), while google-slot-* repository topics keep personal Google accounts pinned to their assigned slots."
+  - question: "How does Forgejo trigger cluster-internal PR reviews and squash auto-merges?"
+    answer: "Forgejo runs in the apps namespace alongside review-server and permits internal webhooks via FORGEJO__webhook__ALLOWED_HOST_LIST. When a PR opens, review-server runs its multi-agent CODE_REVIEW quorum and calls back forgejo.apps.svc.cluster.local:3000 as review-bot to request changes or execute a squash merge."
 ---
 
 Once you start running multiple AI coding agents—Antigravity, Claude, Codex, Qoder—across separate physical workstations on the same codebase, **Git becomes your distributed consensus bus**.
@@ -120,3 +127,20 @@ Notice the two-way cluster-internal wiring in `values.yaml` and `forgejo.yaml`:
 * `review-server` talks back to Forgejo over `FORGEJO_INTERNAL_API_URL=http://forgejo.apps.svc.cluster.local:3000/api/v1` using `FORGEJO_BOT_USERNAME=review-bot` and `FORGEJO_AUTO_MERGE_ON_PASS=true`, while `FORGEJO_ALLOWED_HOSTS=git.vinhthang.dev` validates inbound webhook repository URLs.
 
 No workstation agent has permissions to push to `main` or approve its own pull request. Code only lands on `main` as a clean squash commit after an independent agent—or the cluster-internal `review-bot` quorum—verifies tests and signs off. And because `review-server` itself mirrors its `main` branch to `https://git.vinhthang.dev/thang/review-server.git`, our Git control plane also doubles as an encrypted, nightly-backed-up off-GitHub mirror for core fleet repositories.
+
+---
+
+## Frequently Asked Questions
+
+### Why does git.vinhthang.dev omit Caddy Google OAuth2 SSO?
+Git CLI clients and `forgejo-git-tool` authenticate with Personal Access Tokens or HTTP Basic auth, so a cookie-based `forward_auth` gate would answer API requests with `HTTP 302` login redirects. Instead, Caddy enforces `strip_auth_headers` while Forgejo enforces `REQUIRE_SIGNIN_VIEW=true`, `DISABLE_REGISTRATION=true`, and scoped tokens.
+
+### How do parallel AI coding agents avoid overwriting each other in Forgejo?
+Issues declare disjoint `Owned Files:` paths via `forgejo-git-tool` so workers edit non-overlapping modules inside isolated local git worktrees (`~/worktrees/<repo>`), while `google-slot-*` repository topics keep personal Google accounts pinned to their assigned slots.
+
+### How does Forgejo trigger cluster-internal PR reviews and squash auto-merges?
+Forgejo runs in the `apps` namespace alongside `review-server` and permits internal webhooks via `FORGEJO__webhook__ALLOWED_HOST_LIST`. When a PR opens, `review-server` runs its multi-agent `CODE_REVIEW` quorum and calls back `forgejo.apps.svc.cluster.local:3000` as `review-bot` to request changes or execute a squash merge.
+
+---
+
+> **Related in the Series:** [Multi-Model AI PR Review Server v1.0](/posts/ai-review-server-v1-cordis-multi-agent-quorum/) · [Spec-Driven v3.2 Parallel Write-Set Governance](/posts/spec-driven-v3-five-document-lifecycle-parallel-agent-governance/) · [Rex WebUI Multi-Host Terminal Workbench](/posts/rex-webui-multi-host-terminal-workbench-wasm-ssh/)

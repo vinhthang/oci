@@ -62,3 +62,5 @@ tags:
 - **Mount Path**: `/etc/commander/templates/`
 - **Fallback**: Compiles with `//go:embed defaults/*.tmpl` to ensure baseline functionality.
 - **Purpose**: Enables zero-downtime, configuration-driven prompt engineering. AI Minion personas and instructions can be modified directly via Helm `values.yaml` without requiring binary recompilation or container image rebuilds.
+
+> **Related in the Series:** [AI Incident Commander v0.5 Diagnostic Soak & Human-Gated SRE](/posts/ai-incident-commander-v05-diagnostic-soak-human-gated-sre/) · [VictoriaMetrics + VictoriaLogs Observability Stack](/posts/complete-observability-stack-metrics-logs-traces-2026/)

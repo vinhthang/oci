@@ -51,3 +51,5 @@ By standardizing on Python, the Attention Guard runs flawlessly across any opera
 We believe that the future of autonomous engineering lies not in asking an LLM to simply *remember* the rules, but in building deterministic infrastructure that physically *enforces* them. 
 
 Check out the [repository on GitHub](https://github.com/vinhthang/antigravity-attention-guard-plugin), star it, and let's cure Attention Dilution once and for all.
+
+> **Related in the Series:** [Under the Hood: Attention Guard Architecture](/posts/antigravity-attention-plugin/) · [Attention Guard 2.0 State Machine](/posts/attention-guard-2/)

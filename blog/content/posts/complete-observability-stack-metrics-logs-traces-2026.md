@@ -162,3 +162,5 @@ Here is the actual memory allocation across the entire cloud fleet after deployi
 3. **Single Sign-On at the Edge**: Wrapping your monitoring dashboards in a central OAuth2 gateway guarantees security with zero login fatigue.
 
 All Kubernetes manifests, Promtail configs, and Grafana dashboard definitions are open-source and codified in our Git repository! 🌟🥂
+
+> **Related in the Series:** [Architecting a Hybrid K3s Fleet](/posts/hybrid-k3s-kubernetes-architecture-2026/) · [AI Incident Commander v0.5 Diagnostic Soak](/posts/ai-incident-commander-v05-diagnostic-soak-human-gated-sre/) · [AGY Usage Monitor Agent Telemetry](/posts/agy-usage-monitor-clean-room-mcp-app-telemetry/)

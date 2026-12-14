@@ -20,6 +20,13 @@ tags:
 - GCP Always Free
 - Zero-Trust
 - Oracle Cloud
+faq:
+  - question: "Why does web-reader run as a systemd service on gce10 instead of inside K3s?"
+    answer: "Serving 12 bilingual books and ~2.5 GB of multi-character audiobook assets on a 1 GB RAM GCP e2-micro avoids Kubernetes control-plane coupling and kube-proxy overhead while isolating heavy byte-range audio I/O away from arm10's PostgreSQL 18 and AI workloads."
+  - question: "How do both amd10 in Tokyo and gce10 in Iowa share the exact same Caddyfile target?"
+    answer: "Both edge gateways reverse-proxy reader.vinhthang.dev to 10.10.0.4:3000. On amd10, packets cross the encrypted WireGuard wg0 tunnel to Iowa; on gce10, 10.10.0.4 is its own wg0 IP so Linux routes locally over loopback while host iptables block port 3000 from public eth0."
+  - question: "What eliminates audiobook scrubbing stalls over Caddy reverse proxies?"
+    answer: "Setting flush_interval -1 disables upstream response buffering so HTTP 206 Partial Content byte ranges stream straight to TLS without spiking edge RAM on 1 GB gateways, while strip_auth_headers blocks forged SSO identity headers on public routes."
 ---
 
 Hosting a static Markdown blog on a 1 GB RAM cloud VM is straightforward. Hosting a public **bilingual reading and multi-character dramatic audio streaming platform**—spanning **12 literary books, 52 synchronized audio chapters, and ~2.5 GB of audio assets**—without paying a cent for managed object storage or CDNs is a completely different engineering problem.
@@ -167,3 +174,20 @@ Running a public audio streaming platform inside a `$0/month` multi-cloud setup 
 * **Zero K8s blast radius**: Because `web-reader` runs as a standalone `systemd` service isolated on `gce10`, an unexpected burst of audiobook downloads can never exhaust RAM or disk IOPS on `arm10`'s PostgreSQL 18 or K3s control plane.
 
 By pairing bare-metal `systemd` simplicity with an in-kernel WireGuard mesh and unbuffered `flush_interval -1` Caddy streaming, `reader.vinhthang.dev` delivers instant bilingual reading and crisp audio scrubbing—without adding a single dollar to the monthly cloud bill.
+
+---
+
+## Frequently Asked Questions
+
+### Why does web-reader run as a systemd service on gce10 instead of inside K3s?
+Serving 12 bilingual books and ~2.5 GB of multi-character audiobook assets on a 1 GB RAM GCP `e2-micro` avoids Kubernetes control-plane coupling and `kube-proxy` overhead while isolating heavy byte-range audio I/O away from `arm10`'s PostgreSQL 18 and AI workloads.
+
+### How do both amd10 in Tokyo and gce10 in Iowa share the exact same Caddyfile target?
+Both edge gateways reverse-proxy `reader.vinhthang.dev` to `10.10.0.4:3000`. On `amd10`, packets cross the encrypted WireGuard `wg0` tunnel to Iowa; on `gce10`, `10.10.0.4` is its own `wg0` IP so Linux routes locally over loopback while host `iptables` block port `3000` from public `eth0`.
+
+### What eliminates audiobook scrubbing stalls over Caddy reverse proxies?
+Setting `flush_interval -1` disables upstream response buffering so HTTP `206 Partial Content` byte ranges stream straight to TLS without spiking edge RAM on 1 GB gateways, while `strip_auth_headers` blocks forged SSO identity headers on public routes.
+
+---
+
+> **Related in the Series:** [GCP `gce10` Oracle Linux 10 Outpost](/posts/gcp-always-free-oracle-linux-10-cross-cloud/) · [Zero-Credential Book Translation MCP Hub](/posts/collab-mcp-multi-agent-book-translation-hub/) · [Cloudflare WARP Upload Acceleration](/posts/supercharging-uploads-cloudflare-warp/)

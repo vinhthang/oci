@@ -78,3 +78,5 @@ To ensure the ledger doesn’t grow indefinitely, we built an aggressive 48-hour
 By moving away from conversational prompt engineering and towards hard, cryptographic database constraints, the Antigravity Attention Guard 2.0 guarantees that autonomous AI orchestration remains secure, bounded, and deterministic. 
 
 The days of phantom subagents and hung workflows are over. Welcome to production-ready agentic orchestration.
+
+> **Related in the Series:** [Under the Hood: Attention Guard Architecture](/posts/antigravity-attention-plugin/) · [Adaptive Workflows & Flash Tiering](/posts/attention-guard-adaptive-workflows-and-lifecycle-evolution/) · [AGY Usage Monitor MCP Telemetry](/posts/agy-usage-monitor-clean-room-mcp-app-telemetry/)

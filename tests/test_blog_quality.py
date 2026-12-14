@@ -237,6 +237,18 @@ def test_blog_agent_markdown_and_llms_templates() -> None:
     assert "# {{ .Title }}" in article
     assert "{{ .Permalink }}" in article
     assert "{{ .RawContent" in article
+    assert "llms.txt" in article
+
+    robots_path = LAYOUTS_DIR / "robots.txt"
+    assert robots_path.is_file(), "Missing blog/layouts/robots.txt"
+    robots = robots_path.read_text(encoding="utf-8")
+    assert "Sitemap:" in robots and "llms.txt" in robots and "llms-full.txt" in robots
+
+    head_text = (LAYOUTS_DIR / "_partials" / "extend_head.html").read_text(encoding="utf-8")
+    assert 'href="/llms.txt"' in head_text and 'href="/llms-full.txt"' in head_text
+
+    post_footer = (LAYOUTS_DIR / "_partials" / "extend_post_content.html").read_text(encoding="utf-8")
+    assert "/llms.txt" in post_footer and "index.md" in post_footer
 
 
 def test_blog_taxonomy_noindex_and_schema_json() -> None:
@@ -317,3 +329,34 @@ def test_spec_driven_v3_post_faq_and_crosslinks() -> None:
 
     _, sep_body = _read_frontmatter(POSTS_DIR / f"{sep_slug}.md")
     assert f"](/posts/{v3_slug}/)" in sep_body, f"{sep_slug} is missing a link to {v3_slug}"
+
+
+def test_all_blog_posts_connected_graph_and_faq_coverage() -> None:
+    posts = sorted(POSTS_DIR.glob("*.md"))
+    all_slugs = {p.stem for p in posts}
+    outbound: dict[str, set[str]] = {s: set() for s in all_slugs}
+    inbound: dict[str, int] = {s: 0 for s in all_slugs}
+    broken: list[str] = []
+    faq_count = 0
+
+    for post in posts:
+        fm, body = _read_frontmatter(post)
+        slug = post.stem
+        targets = {t for t in re.findall(r"\]\(/posts/([^/)\s#]+)/?", body) if t != slug}
+        for target in sorted(targets):
+            if target not in all_slugs:
+                broken.append(f"{post.name} -> /posts/{target}/")
+            else:
+                outbound[slug].add(target)
+                inbound[target] += 1
+
+        if fm.get("faq") is not None:
+            _assert_visible_faq(fm.get("faq"), body, minimum=3)
+            faq_count += 1
+
+    assert not broken, f"Broken internal /posts/ links: {broken}"
+    no_outbound = sorted(s for s, outs in outbound.items() if not outs)
+    no_inbound = sorted(s for s, cnt in inbound.items() if cnt == 0)
+    assert not no_outbound, f"Posts missing outbound internal /posts/ links: {no_outbound}"
+    assert not no_inbound, f"Orphan posts with 0 inbound internal /posts/ links: {no_inbound}"
+    assert faq_count >= 10, f"Expected >= 10 posts with FAQPage frontmatter, found {faq_count}"

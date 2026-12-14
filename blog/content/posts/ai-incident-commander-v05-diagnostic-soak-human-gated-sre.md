@@ -21,6 +21,13 @@ tags:
 - OpenTelemetry
 - Antigravity
 - Incident Response
+faq:
+  - question: "Why does AI Incident Commander wait 60 seconds before triaging a Grafana alert?"
+    answer: "Many Kubernetes alerts fire briefly during rolling updates or image pulls and self-heal within seconds. Entering a cancellable 60s SOAKING state drops duplicate firing webhooks and aborts cleanly on a resolved webhook, spending zero agy tokens and opening zero noisy GitHub PRs."
+  - question: "How does the commander inspect Helm drift without exposing cluster Secrets to the AI CLI?"
+    answer: "FetchDiagnosticBundle uses read-only kubectl and a pinned helm v3.21.4 binary under ClusterRole/ai-incident-commander-reader (which excludes secrets RBAC) to compare live resources against charts/vinhthang-fleet/values.yaml. The agy CLI runs with a read-only host auth mount, an emptyDir /root/.gemini, and an empty mcpServers config."
+  - question: "Can AI Incident Commander auto-merge its own Kubernetes remediation PRs?"
+    answer: "No. Triage enforces a strict 3-way verdict gate (IGNORE, ESCALATE_HUMAN, FIX_VIA_PR requiring HIGH confidence), WaitForPRChecks requires green pull_request CI, and AUTO_MERGE=false leaves the final merge to a human engineer."
 ---
 
 Three months ago, we introduced [**AI Incident Commander (`v0.1`)**](/posts/ai-incident-commander/)—a Go service sitting inside our K3s `system` namespace that catches firing Grafana 11 alerts, inspects cluster state, and opens automated remediation pull requests via the Antigravity CLI (`agy`).
@@ -121,3 +128,20 @@ The resulting read-only `agy` fleet health audit is published in two places simu
 * **GitHub Issue Tracker**: Filed as `[Daily Fleet Check] YYYY-MM-DD` (labeled `daily-report`), **auto-closed immediately when `HEALTHY`**, or left open and assigned to the owner when `ATTENTION_NEEDED`.
 
 Between `v0.4.0` runtime sandboxing and `v0.5.x` diagnostic-first soaking, AI Incident Commander has matured from an eager PR generator into a disciplined, evidence-backed junior SRE that respects human sign-off and sleeps quietly through transient noise.
+
+---
+
+## Frequently Asked Questions
+
+### Why does AI Incident Commander wait 60 seconds before triaging a Grafana alert?
+Many Kubernetes alerts fire briefly during rolling updates or image pulls and self-heal within seconds. Entering a cancellable `60s` `SOAKING` state drops duplicate firing webhooks and aborts cleanly on a `resolved` webhook, spending zero `agy` tokens and opening zero noisy GitHub PRs.
+
+### How does the commander inspect Helm drift without exposing cluster Secrets to the AI CLI?
+`FetchDiagnosticBundle` uses read-only `kubectl` and a pinned `helm v3.21.4` binary under `ClusterRole/ai-incident-commander-reader` (which excludes `secrets` RBAC) to compare live resources against `charts/vinhthang-fleet/values.yaml`. The `agy` CLI runs with a read-only host auth mount, an `emptyDir` `/root/.gemini`, and an empty `mcpServers` config.
+
+### Can AI Incident Commander auto-merge its own Kubernetes remediation PRs?
+No. Triage enforces a strict 3-way verdict gate (`IGNORE`, `ESCALATE_HUMAN`, `FIX_VIA_PR` requiring `HIGH` confidence), `WaitForPRChecks` requires green `pull_request` CI, and `AUTO_MERGE=false` leaves the final merge to a human engineer.
+
+---
+
+> **Related in the Series:** [AI Incident Commander v0.1 Launch Architecture](/posts/ai-incident-commander/) · [VictoriaMetrics + VictoriaLogs Observability Stack](/posts/complete-observability-stack-metrics-logs-traces-2026/) · [Forgejo Multi-Agent Git Control Plane](/posts/forgejo-git-control-plane-multi-agent-fleet/)

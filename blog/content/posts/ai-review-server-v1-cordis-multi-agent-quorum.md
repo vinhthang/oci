@@ -22,6 +22,13 @@ tags:
 - Zero-Trust
 - Caddy
 - Kubernetes
+faq:
+  - question: "How does review-server prevent reviewer amnesia across multi-round PR fixes?"
+    answer: "Its v0.3.0+ finite state machine stores findings in an additive PostgreSQL finding_ledger keyed by UNIQUE(workstream_id, stage, finding_key). Each remediation round reconciles open blockers against new diffs and structured developer rebuttals through SPEC_REVIEW, DESIGN_REVIEW, and CODE_REVIEW."
+  - question: "How does AgySupervisorService eliminate agy CLI cold starts without leaking cross-PR context?"
+    answer: "AgySupervisorService keeps a background stream-json worker pre-warmed while setting AGY_MAX_TURNS_PER_WORKER=1 and serializing turns behind AsyncSemaphore(1). Each turn runs in --sandbox --mode plan with sanitized env vars and rotates immediately so PR diffs never leak across reviews."
+  - question: "How does Caddy prevent X-Auth-Request-Email header spoofing on review.vinhthang.dev?"
+    answer: "Caddy strips X-Proxy-Auth-Secret on all public, webhook, and Bearer routes via strip_auth_headers, injecting PROXY_AUTH_SECRET exclusively inside the Google OAuth2 sso_auth block. In production, review-server rejects any SSO header lacking a constant-time matching X-Proxy-Auth-Secret with HTTP 401."
 ---
 
 Earlier this autumn, we wrote about building a local [two-stage spec-driven AI code reviewer](/posts/two-stage-spec-driven-development-ai-review/) as an Antigravity CLI plugin. Local scripts got us surprisingly far—until we needed GitHub, GitLab, and Forgejo webhooks to trigger asynchronous multi-model critiques 24/7, share a persistent audit ledger across workstations, and evaluate translated chapters from our book pipeline without burning through personal CLI quotas.
@@ -168,3 +175,20 @@ Two hardening fixes from `ADR-0052` and `ADR-0059` closed subtle privilege-escal
 3. **Retained Secret Hygiene (`ADR-0052`)**: Because our GitOps webhook runs `helm upgrade --install fleet ./charts/vinhthang-fleet` without `--set` flags, `values.yaml` sets `createSecret: false`, `createProxySecret: false`, and `createForgejoSecret: false`—rendering zero `Secret` manifests in default Helm templates while retaining live cluster secrets via `"helm.sh/resource-policy": "keep"`.
 
 Combined with an off-machine mirror to our private Forgejo instance (`git.vinhthang.dev`), `review.vinhthang.dev` has grown from a local CLI experiment into a resilient, zero-trust, multi-agent code and specification governance engine running inside 1 GiB of RAM.
+
+---
+
+## Frequently Asked Questions
+
+### How does review-server prevent reviewer amnesia across multi-round PR fixes?
+Its `v0.3.0+` finite state machine stores findings in an additive PostgreSQL `finding_ledger` keyed by `UNIQUE(workstream_id, stage, finding_key)`. Each remediation round reconciles open blockers against new diffs and structured developer rebuttals through `SPEC_REVIEW`, `DESIGN_REVIEW`, and `CODE_REVIEW`.
+
+### How does AgySupervisorService eliminate agy CLI cold starts without leaking cross-PR context?
+`AgySupervisorService` keeps a background `stream-json` worker pre-warmed while setting `AGY_MAX_TURNS_PER_WORKER=1` and serializing turns behind `AsyncSemaphore(1)`. Each turn runs in `--sandbox --mode plan` with sanitized env vars and rotates immediately so PR diffs never leak across reviews.
+
+### How does Caddy prevent X-Auth-Request-Email header spoofing on review.vinhthang.dev?
+Caddy strips `X-Proxy-Auth-Secret` on all public, webhook, and Bearer routes via `strip_auth_headers`, injecting `PROXY_AUTH_SECRET` exclusively inside the Google OAuth2 `sso_auth` block. In production, `review-server` rejects any SSO header lacking a constant-time matching `X-Proxy-Auth-Secret` with HTTP `401`.
+
+---
+
+> **Related in the Series:** [Autonomous AI Code Reviewer Security Lessons](/posts/autonomous-ai-code-reviewer/) · [Forgejo Multi-Agent Git Control Plane](/posts/forgejo-git-control-plane-multi-agent-fleet/) · [Zero-Credential Book Translation MCP Hub](/posts/collab-mcp-multi-agent-book-translation-hub/) · [Spec-Driven Development v3.2](/posts/spec-driven-v3-five-document-lifecycle-parallel-agent-governance/)

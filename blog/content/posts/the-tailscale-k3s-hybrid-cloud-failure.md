@@ -86,3 +86,5 @@ sudo iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --cl
 3. **Beware MTU mismatches**: When switching CNI plugins or networking backends, always verify your MTU values. A mismatch will manifest as baffling, intermittent application timeouts rather than outright connection failures.
 
 Tailscale remains an incredible tool for developer access, zero-trust perimeters, and secure ingress. But as the foundational network layer for a distributed Kubernetes cluster? I'll stick to local subnets.
+
+> **Related in the Series:** [Expanding to GCP Always Free (`gce10`)](/posts/gcp-always-free-oracle-linux-10-cross-cloud/) · [Architecting a Hybrid K3s Fleet](/posts/hybrid-k3s-kubernetes-architecture-2026/) · [Rex WebUI Multi-Host Terminal Workbench](/posts/rex-webui-multi-host-terminal-workbench-wasm-ssh/)

@@ -62,3 +62,5 @@ Codex operates entirely inside this sanitized sandbox, completely shielded from 
 Building the `ai-review-plugin` proved that Multi-Agent pipelines are capable of writing, debugging, and securing enterprise-grade architecture. By treating the AI as an Orchestrator rather than a script runner, and by respecting the severe security implications of Prompt Injection, we created a Code Reviewer that is genuinely as ruthless—and secure—as a human Principal Engineer.
 
 *You can check out the open-source plugin on GitHub at [vinhthang/ai-review-plugin](https://github.com/vinhthang/ai-review-plugin).*
+
+> **Related in the Series:** [Two-Stage Spec-Driven Development](/posts/two-stage-spec-driven-development-ai-review/) · [Multi-Model AI PR Review Server v1.0](/posts/ai-review-server-v1-cordis-multi-agent-quorum/) · [Spec-Driven Development v3.2](/posts/spec-driven-v3-five-document-lifecycle-parallel-agent-governance/)

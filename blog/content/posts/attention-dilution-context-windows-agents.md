@@ -171,3 +171,5 @@ If you are designing autonomous agents for production engineering environments, 
 1. **Prompting is a Request; Hooks are Law:** If a rule is mission-critical (security, cost, governance), enforce it in a deterministic lifecycle hook (`PreToolUse` / `Stop`), not in a 50-line markdown prompt.
 2. **Beware Context Bloat:** Raw terminal logs and giant JSON payloads are context poison. Wrap tool outputs (`rtk`) and keep logs out of the planner's context.
 3. **Pristine Contexts Beat Giant Contexts:** Don't ask a 150k-token orchestrator to write a 10-line patch. Delegate execution to an ephemeral worker with a pristine, 2k-token context window where attention density is at 100%.
+
+> **Related in the Series:** [Open-Sourcing the Attention Guard Plugin](/posts/attention-guard-open-source-plugin/) · [Under the Hood: Attention Guard Architecture](/posts/antigravity-attention-plugin/) · [Attention Guard 2.0 State Machine](/posts/attention-guard-2/) · [Adaptive Workflows & Flash Tiering](/posts/attention-guard-adaptive-workflows-and-lifecycle-evolution/) · [AGY Usage Monitor MCP Telemetry](/posts/agy-usage-monitor-clean-room-mcp-app-telemetry/)

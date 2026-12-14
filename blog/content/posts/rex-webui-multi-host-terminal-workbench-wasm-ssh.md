@@ -9,6 +9,13 @@ showToc: true
 TocOpen: true
 categories: ["Systems Engineering", "Cloud Architecture", "Developer Tools", "Security"]
 tags: ["Rex", "Go", "WebAssembly", "xterm.js", "SSH", "WireGuard", "Kubernetes", "Zero-Trust", "Open Source"]
+faq:
+  - question: "How does Rex WebUI restrict SSH access if the Kubernetes pod secret is compromised?"
+    answer: "Remote authorized_keys on arm10 and gce10 pin the pod's SSH public key to command=\"/usr/bin/rex __internal dial-stdio\" with no-port-forwarding, no-X11-forwarding, and no-agent-forwarding. Even if the rex-webui-secrets Secret leaks, the key cannot open an interactive shell or tunnel arbitrary TCP ports inside the VCN."
+  - question: "Why did Rex WebUI build ghostsnp.wasm in pure Go instead of Clang or TinyGo?"
+    answer: "Generating the W3C WebAssembly 1.0 module directly inside internal/wasmcodec/codec.go eliminates C/Emscripten/TinyGo toolchains from multi-arch linux/amd64 and linux/arm64 Docker builds while letting Go unit tests cross-verify Castagnoli CRC32C GHOSTSNP snapshot parsing byte-for-byte."
+  - question: "Why does Rex WebUI intercept xterm.js VT queries and route physical Kitty keys separately?"
+    answer: "Rex's server-side libghostty already answers VT probes locally on the PTY, so installPassiveQuerySinks silences duplicate browser replies like ^[[18;3R before they echo into shells. Meanwhile, mapKeyboardEventToClientKey preserves Vietnamese Telex/CJK IMEs and browser copy/paste while forwarding Shift+Enter and modifier chords via client.key."
 ---
 
 If you run long-lived AI coding agents (`agy`, Claude, Codex) inside [Superlogical Rex](https://github.com/superlogical-ai) (`rex 1.0.1`, `api_revision: 31`) across multiple Linux hosts, native `Rex.app` or local SSH works great at your desk—until you need to inspect a stalled build from a phone, transfer a file across subnets, or monitor `OSC 7501` agent attention alerts across **both** our OCI Tokyo node (`arm10`, `4 OCPU / 24 GB ARM64`, `10.10.0.5`) and our GCP US-Central node (`gce10`, `1 GB AMD64`, `10.10.0.4`).
@@ -144,4 +151,21 @@ In `charts/vinhthang-fleet/templates/apps/rex-webui.yaml` and `caddy/Caddyfile`,
 
 With `rex-webui`, a single `32 MiB` pod gives us zero-trust browser and mobile access to every persistent Rex session, agent notification, and file transfer across both OCI Tokyo and GCP Iowa—without opening a single daemon port to the public internet.
 
+---
+
+## Frequently Asked Questions
+
+### How does Rex WebUI restrict SSH access if the Kubernetes pod secret is compromised?
+Remote `authorized_keys` on `arm10` and `gce10` pin the pod's SSH public key to `command="/usr/bin/rex __internal dial-stdio"` with `no-port-forwarding`, `no-X11-forwarding`, and `no-agent-forwarding`. Even if the `rex-webui-secrets` Secret leaks, the key cannot open an interactive shell or tunnel arbitrary TCP ports inside the VCN.
+
+### Why did Rex WebUI build ghostsnp.wasm in pure Go instead of Clang or TinyGo?
+Generating the W3C WebAssembly 1.0 module directly inside `internal/wasmcodec/codec.go` eliminates C/Emscripten/TinyGo toolchains from multi-arch `linux/amd64` and `linux/arm64` Docker builds while letting Go unit tests cross-verify Castagnoli `CRC32C` `GHOSTSNP` snapshot parsing byte-for-byte.
+
+### Why does Rex WebUI intercept xterm.js VT queries and route physical Kitty keys separately?
+Rex's server-side `libghostty` already answers VT probes locally on the PTY, so `installPassiveQuerySinks` silences duplicate browser replies like `^[[18;3R` before they echo into shells. Meanwhile, `mapKeyboardEventToClientKey` preserves Vietnamese Telex/CJK IMEs and browser copy/paste while forwarding `Shift+Enter` and modifier chords via `client.key`.
+
+---
+
 * **Source & Tests**: [github.com/vinhthang/rex-webui](https://github.com/vinhthang/rex-webui) — verified with `go test -race ./...` and `pnpm --dir web test` (`vitest`).
+
+> **Related in the Series:** [GCP `gce10` Cross-Cloud Outpost](/posts/gcp-always-free-oracle-linux-10-cross-cloud/) · [WireGuard `wg0` Dual-Edge Streaming](/posts/web-reader-bilingual-audio-streaming-wireguard-edge/) · [AGY Usage Monitor MCP Telemetry](/posts/agy-usage-monitor-clean-room-mcp-app-telemetry/) · [Forgejo Multi-Agent Git Control Plane](/posts/forgejo-git-control-plane-multi-agent-fleet/)

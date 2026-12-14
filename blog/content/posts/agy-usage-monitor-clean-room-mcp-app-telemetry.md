@@ -10,6 +10,13 @@ TocOpen: true
 math: true
 categories: ["AI Engineering", "Observability", "Developer Tools", "Open Source"]
 tags: ["Antigravity", "MCP", "MCP Apps", "Observability", "TypeScript", "SQLite", "KV-Cache", "Open Source"]
+faq:
+  - question: "How does AGY Usage Monitor run a live telemetry UI without opening a localhost port?"
+    answer: "Antigravity renders ui://agy-usage-monitor/app.html directly inside the IDE side pane or Remote Web over postMessage JSON-RPC. Only open_usage_monitor has visibility [model, app], while polling and export tools declare visibility [app] so they add zero schema bloat to model context."
+  - question: "How does AGY Usage Monitor read SQLite WAL databases and detect 0% Proto3 quotas safely?"
+    answer: "It opens conversation_summaries.db via Node 22.18+ node:sqlite in read-only mode (PRAGMA query_only = ON), falling back to ?mode=ro&immutable=1 when WAL directories disallow sidecar creation. For Connect RPC quotas, parseSummaryBucket treats omitted remainingFraction with an active future resetTime as 0.0 instead of null."
+  - question: "How does /compact break-even math decide when compacting context saves cost?"
+    answer: "computeCompactionAdvice models the one-time rebuild cost (reading the full window, writing the summary, and a cold post-compact write) divided by per-turn savings across the 200k 2x pricing cliff, recommending compaction or Copy Handoff when break-even falls under 6 turns or near auto-compact limits."
 ---
 
 If you spend hours every day orchestrating coding agents in **Google Antigravity** (Desktop IDE, **Antigravity Remote Web**, or the `agy` terminal CLI), you hit three invisible walls fast:
@@ -171,4 +178,21 @@ git clone https://github.com/vinhthang/agy-usage-monitor.git ~/.gemini/config/pl
 
 Enable **AGY Usage Monitor** in Antigravity's Plugins Manager, then open **Usage Monitor** from the side pane `+` menu or left sidebar (keyboard shortcuts: `Ctrl+K` / `⌘K` to fuzzy-switch sessions, `1`–`4` across `Overview`, `Steps`, `Analytics`, and `Safety`, `/` to filter steps).
 
+---
+
+## Frequently Asked Questions
+
+### How does AGY Usage Monitor run a live telemetry UI without opening a localhost port?
+Antigravity renders `ui://agy-usage-monitor/app.html` directly inside the IDE side pane or Remote Web over `postMessage` JSON-RPC. Only `open_usage_monitor` has visibility `[model, app]`, while polling and export tools declare visibility `[app]` so they add zero schema bloat to model context.
+
+### How does AGY Usage Monitor read SQLite WAL databases and detect 0% Proto3 quotas safely?
+It opens `conversation_summaries.db` via Node 22.18+ `node:sqlite` in read-only mode (`PRAGMA query_only = ON`), falling back to `?mode=ro&immutable=1` when WAL directories disallow sidecar creation. For Connect RPC quotas, `parseSummaryBucket` treats omitted `remainingFraction` with an active future `resetTime` as `0.0` instead of `null`.
+
+### How does /compact break-even math decide when compacting context saves cost?
+`computeCompactionAdvice` models the one-time rebuild cost (reading the full window, writing the summary, and a cold post-compact write) divided by per-turn savings across the `200k` `2x` pricing cliff, recommending compaction or **Copy Handoff** when break-even falls under `6` turns or near auto-compact limits.
+
+---
+
 * **Source & CI**: [github.com/vinhthang/agy-usage-monitor](https://github.com/vinhthang/agy-usage-monitor) — verified with `tsc --noEmit`, `verify:dist`, and `node --test` across Linux, macOS, and Windows.
+
+> **Related in the Series:** [Why 1M-Token Context Windows Cause Attention Dilution](/posts/attention-dilution-context-windows-agents/) · [Attention Guard Adaptive Workflows & Flash Tiering](/posts/attention-guard-adaptive-workflows-and-lifecycle-evolution/) · [Rex WebUI Multi-Host Terminal Workbench](/posts/rex-webui-multi-host-terminal-workbench-wasm-ssh/)

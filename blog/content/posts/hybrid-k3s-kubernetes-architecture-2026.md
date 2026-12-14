@@ -137,3 +137,5 @@ All services are publicly live under our newly registered custom domain:
 ---
 
 *Co-authored with prompt engineering and pair-programming using Google Antigravity.*
+
+> **Related in the Series:** [Lightweight VictoriaMetrics & VictoriaLogs Observability](/posts/complete-observability-stack-metrics-logs-traces-2026/) · [Self-Hosted AnythingLLM + pgvector + agy CLI](/posts/self-hosted-ai-agent-architecture/) · [Expanding to GCP Always Free (`gce10`)](/posts/gcp-always-free-oracle-linux-10-cross-cloud/) · [Lessons From the Tailscale Hybrid K3s Failure](/posts/the-tailscale-k3s-hybrid-cloud-failure/)

@@ -136,3 +136,5 @@ Once connected, all outbound traffic to your custom domain (`https://files.vinht
 3. **Enjoy seamless high-speed backups**: Uploading gigabytes of FLAC music, Docker images, and AI documents is now as fast as copying to a local NAS!
 
 *Check out our full cloud fleet architecture at [vinhthang.dev](https://vinhthang.dev)!*
+
+> **Related in the Series:** [Build a Production Home Cloud on Oracle Always Free](/posts/building-my-always-free-cloud/) · [Unbuffered WireGuard `wg0` Audio Streaming](/posts/web-reader-bilingual-audio-streaming-wireguard-edge/)

@@ -1197,6 +1197,7 @@ def test_stalwart_snappymail_and_opt_in_app_smtp(
         "xForwardedFor",
         "x:AcmeProvider/set",
         "Http01",
+        '["x:NetworkListener/get",{"properties":["name"]},"l0"]',
         "x:NetworkListener/set",
         "[::]:8090",
         "[::]:587",
@@ -1206,6 +1207,9 @@ def test_stalwart_snappymail_and_opt_in_app_smtp(
         "x:MtaOutboundStrategy/set",
     ):
         assert required_jmap in reg_cmd, f"Stalwart init-registry JMAP bootstrap missing {required_jmap!r}"
+    assert '{"properties":["name","bind"]}' not in reg_cmd, (
+        "x:NetworkListener/get must omit nested 'bind' map so tr '{' line parsing keeps name and id together"
+    )
 
     s_c = s_pod["containers"][0]
     assert s_c.get("image") == "docker.io/stalwartlabs/stalwart:v1.3.1"

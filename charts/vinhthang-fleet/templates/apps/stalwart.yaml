@@ -182,7 +182,7 @@ spec:
 
               jmap_call '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:Http/set",{"update":{"singleton":{"clientIpSource":"xForwardedFor","forwardedHops":1}}},"h0"]]}' >/dev/null
 
-              LISTENERS_JSON=$(jmap_call '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:NetworkListener/get",{"properties":["name","bind"]},"l0"]]}')
+              LISTENERS_JSON=$(jmap_call '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:NetworkListener/get",{"properties":["name"]},"l0"]]}')
               ACME_JSON=$(jmap_call '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:AcmeProvider/get",{"properties":["challengeType"]},"a0"]]}')
               ROUTES_JSON=$(jmap_call '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:MtaRoute/get",{"properties":["name"]},"r0"]]}')
 

@@ -370,8 +370,9 @@ rex.vinhthang.dev {
 mail.vinhthang.dev {
     import security_headers
 
-    # Allow ACME HTTP-01 challenge, healthz probes, JMAP, CalDAV/CardDAV, OAuth token exchange, and autodiscovery without SSO redirect
-    @mail_protocols path /.well-known/* /healthz/* /jmap* /dav* /auth/* /autodiscover/* /mail/config-v1.1.xml
+    # Allow ACME HTTP-01 challenge, healthz probes, JMAP, CalDAV/CardDAV, OAuth token exchange, autodiscovery,
+    # and credentials:omit static UI/l10n/branding assets without SSO redirect (while /admin, /account, /login stay SSO-gated)
+    @mail_protocols path /.well-known/* /healthz/* /jmap* /dav* /auth/* /autodiscover/* /mail/config-v1.1.xml /ui-* /branding* /admin/assets/* /admin/favicon.ico /admin/logo.svg /account/assets/* /account/favicon.ico /account/logo.svg
     handle @mail_protocols {
         request_body {
             max_size 50MB

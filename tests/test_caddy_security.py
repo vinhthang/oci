@@ -131,7 +131,7 @@ def test_caddy_security_snippets_and_routes() -> None:
     mail_block = blocks.get("mail.vinhthang.dev", "")
     assert mail_block, "Missing mail.vinhthang.dev site block"
     assert "import security_headers" in mail_block, "mail.vinhthang.dev must import security_headers"
-    for public_proto_path in ("/.well-known/*", "/healthz/*", "/jmap*", "/dav*", "/auth/*"):
+    for public_proto_path in ("/.well-known/*", "/healthz/*", "/jmap*", "/dav*", "/auth/*", "/ui-*", "/branding*", "/admin/assets/*"):
         assert public_proto_path in mail_block, (
             f"mail.vinhthang.dev must pass through {public_proto_path} without SSO redirect"
         )

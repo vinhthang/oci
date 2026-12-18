@@ -126,6 +126,41 @@ def test_caddy_security_snippets_and_routes() -> None:
         "review.vinhthang.dev SSO handle must inject X-Proxy-Auth-Secret {$PROXY_AUTH_SECRET}"
     )
 
+    # 10. mail.vinhthang.dev allows ACME HTTP-01, healthz, JMAP, and CalDAV/CardDAV without SSO redirect,
+    #     while protecting WebAdmin & Account Manager with Google SSO -> 10.0.0.216:30019
+    mail_block = blocks.get("mail.vinhthang.dev", "")
+    assert mail_block, "Missing mail.vinhthang.dev site block"
+    assert "import security_headers" in mail_block, "mail.vinhthang.dev must import security_headers"
+    for public_proto_path in ("/.well-known/*", "/healthz/*", "/jmap*", "/dav*", "/auth/*"):
+        assert public_proto_path in mail_block, (
+            f"mail.vinhthang.dev must pass through {public_proto_path} without SSO redirect"
+        )
+    assert "import strip_auth_headers" in mail_block, (
+        "mail.vinhthang.dev public protocol routes must import strip_auth_headers"
+    )
+    assert "import sso_auth" in mail_block, (
+        "mail.vinhthang.dev default WebAdmin handle must enforce import sso_auth"
+    )
+    assert "10.0.0.216:30019" in mail_block, (
+        "mail.vinhthang.dev must reverse_proxy to 10.0.0.216:30019"
+    )
+
+    companion_key = "autoconfig.vinhthang.dev, autodiscover.vinhthang.dev, mta-sts.vinhthang.dev, ua-auto-config.vinhthang.dev"
+    companion_block = blocks.get(companion_key, "")
+    assert companion_block, f"Missing Stalwart discovery companion site block {companion_key!r}"
+    assert "/.well-known/*" in companion_block and "10.0.0.216:30019" in companion_block
+    assert "respond 404" in companion_block, "Companion discovery hosts must return 404 outside discovery paths"
+
+    # 11. webmail.vinhthang.dev enforces Google SSO and proxies SnappyMail to 10.0.0.216:30024
+    webmail_block = blocks.get("webmail.vinhthang.dev", "")
+    assert webmail_block, "Missing webmail.vinhthang.dev site block"
+    assert "import security_headers" in webmail_block, "webmail.vinhthang.dev must import security_headers"
+    assert "import sso_auth" in webmail_block, "webmail.vinhthang.dev must import sso_auth"
+    assert "max_size 50MB" in webmail_block, "webmail.vinhthang.dev must set request_body max_size 50MB"
+    assert "10.0.0.216:30024" in webmail_block, (
+        "webmail.vinhthang.dev must reverse_proxy to 10.0.0.216:30024"
+    )
+
 
 def test_caddy_per_host_metrics_enabled() -> None:
     content = CADDYFILE_PATH.read_text(encoding="utf-8")

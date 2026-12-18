@@ -140,6 +140,43 @@ def test_shell_scripts_syntax_and_policies() -> None:
     )
 
 
+def test_mail_security_list_haproxy_and_sync() -> None:
+    network_text = (REPO_ROOT / "network.tf").read_text(encoding="utf-8")
+    main_seclist = _extract_hcl_resource_block(
+        network_text, "oci_core_security_list", "main_security_list"
+    )
+    assert main_seclist, "Missing oci_core_security_list.main_security_list in network.tf"
+    for port in (25, 465, 587, 993):
+        assert re.search(
+            rf"min\s*=\s*{port}\s+max\s*=\s*{port}", main_seclist
+        ), f"main_security_list in network.tf must open TCP port {port}"
+    for forbidden_port in (110, 143, 995, 4190):
+        assert not re.search(
+            rf"\bmin\s*=\s*{forbidden_port}\b", main_seclist
+        ), f"main_security_list in network.tf must not expose port {forbidden_port}"
+
+    haproxy_cfg_path = REPO_ROOT / "haproxy" / "haproxy.cfg"
+    assert haproxy_cfg_path.is_file(), "haproxy/haproxy.cfg must exist for amd10 L4 mail ingress"
+    haproxy_cfg = haproxy_cfg_path.read_text(encoding="utf-8")
+    assert "mode tcp" in haproxy_cfg, "haproxy/haproxy.cfg must use 'mode tcp'"
+    for pub_port, node_port in ((25, 30020), (465, 30021), (587, 30022), (993, 30023)):
+        assert f"*:{pub_port}" in haproxy_cfg, f"haproxy/haproxy.cfg missing bind *:{pub_port}"
+        assert (
+            f"10.0.0.216:{node_port} send-proxy-v2" in haproxy_cfg
+        ), f"haproxy/haproxy.cfg must forward :{pub_port} to 10.0.0.216:{node_port} send-proxy-v2"
+    assert "4190" not in haproxy_cfg and "8080" not in haproxy_cfg, (
+        "haproxy/haproxy.cfg must not expose internal ManageSieve 4190 or forbidden 8080"
+    )
+
+    gitops_sync = (REPO_ROOT / "scripts" / "gitops-sync.sh").read_text(encoding="utf-8")
+    assert "haproxy/haproxy.cfg" in gitops_sync, (
+        "scripts/gitops-sync.sh must sync haproxy/haproxy.cfg to amd10"
+    )
+    assert "haproxy -c -f" in gitops_sync, (
+        "scripts/gitops-sync.sh must validate haproxy.cfg with 'haproxy -c -f' before reload"
+    )
+
+
 def test_agy_proxy_http_endpoints_and_auth(monkeypatch) -> None:
     monkeypatch.setenv("AGY_PROXY_API_KEY", "test-secret-token")
     agy_proxy = _load_agy_proxy_module()

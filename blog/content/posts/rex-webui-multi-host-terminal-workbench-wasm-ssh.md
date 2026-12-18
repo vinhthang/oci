@@ -168,4 +168,4 @@ Rex's server-side `libghostty` already answers VT probes locally on the PTY, so 
 
 * **Source & Tests**: [github.com/vinhthang/rex-webui](https://github.com/vinhthang/rex-webui) — verified with `go test -race ./...` and `pnpm --dir web test` (`vitest`).
 
-> **Related in the Series:** [GCP `gce10` Cross-Cloud Outpost](/posts/gcp-always-free-oracle-linux-10-cross-cloud/) · [WireGuard `wg0` Dual-Edge Streaming](/posts/web-reader-bilingual-audio-streaming-wireguard-edge/) · [AGY Usage Monitor MCP Telemetry](/posts/agy-usage-monitor-clean-room-mcp-app-telemetry/) · [Forgejo Multi-Agent Git Control Plane](/posts/forgejo-git-control-plane-multi-agent-fleet/)
+> **Related in the Series:** [GCP `gce10` Cross-Cloud Outpost](/posts/gcp-always-free-oracle-linux-10-cross-cloud/) · [WireGuard `wg0` Dual-Edge Streaming](/posts/web-reader-bilingual-audio-streaming-wireguard-edge/) · [AGY Usage Monitor MCP Telemetry](/posts/agy-usage-monitor-clean-room-mcp-app-telemetry/) · [Forgejo Multi-Agent Git Control Plane](/posts/forgejo-git-control-plane-multi-agent-fleet/) · [Self-Hosted Stalwart Mail Server on ARM64 K3s](/posts/self-hosted-stalwart-mail-server-k3s-haproxy-resend/)

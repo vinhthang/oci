@@ -19,6 +19,12 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/hostname: {{ .Values.global.armNodeHostname }}
+      {{- if (.Values.vaultwarden.smtp).enabled }}
+      hostAliases:
+        - ip: {{ (.Values.otelCollector).edgeGatewayInternalIp | default "10.0.0.235" | quote }}
+          hostnames:
+            - {{ (.Values.vaultwarden.smtp).host | default "mail.vinhthang.dev" | quote }}
+      {{- end }}
       containers:
         - name: vaultwarden
           image: {{ .Values.vaultwarden.image }}
@@ -39,6 +45,26 @@ spec:
               value: "https://vault.vinhthang.dev"
             - name: ROCKET_PORT
               value: "80"
+            {{- if (.Values.vaultwarden.smtp).enabled }}
+            - name: SMTP_HOST
+              value: {{ (.Values.vaultwarden.smtp).host | default "mail.vinhthang.dev" | quote }}
+            - name: SMTP_PORT
+              value: {{ (.Values.vaultwarden.smtp).port | default 587 | quote }}
+            - name: SMTP_SECURITY
+              value: {{ (.Values.vaultwarden.smtp).security | default "starttls" | quote }}
+            - name: SMTP_FROM
+              value: {{ (.Values.vaultwarden.smtp).from | default "vault@vinhthang.dev" | quote }}
+            - name: SMTP_FROM_NAME
+              value: {{ (.Values.vaultwarden.smtp).fromName | default "Vaultwarden (vinhthang.dev)" | quote }}
+            - name: SMTP_USERNAME
+              value: {{ (.Values.vaultwarden.smtp).user | default "noreply@vinhthang.dev" | quote }}
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ (.Values.vaultwarden.smtp).existingSecret | default "stalwart-app-smtp-secret" }}
+                  key: SMTP_PASSWORD
+                  optional: true
+            {{- end }}
           livenessProbe:
             httpGet:
               path: /alive

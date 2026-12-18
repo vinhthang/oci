@@ -366,6 +366,61 @@ rex.vinhthang.dev {
     }
 }
 
+# 22. Stalwart Mail, JMAP, CalDAV/CardDAV & WebAdmin (ACME HTTP-01 Passthrough + Central SSO Admin)
+mail.vinhthang.dev {
+    import security_headers
+
+    # Allow ACME HTTP-01 challenge, healthz probes, JMAP, CalDAV/CardDAV, OAuth token exchange, and autodiscovery without SSO redirect
+    @mail_protocols path /.well-known/* /healthz/* /jmap* /dav* /auth/* /autodiscover/* /mail/config-v1.1.xml
+    handle @mail_protocols {
+        request_body {
+            max_size 50MB
+        }
+        reverse_proxy 10.0.0.216:30019 {
+            import strip_auth_headers
+            flush_interval -1
+        }
+    }
+
+    # Protect Stalwart WebAdmin (/admin) & Self-Service Account Portal (/account) with Google OAuth2 SSO
+    handle {
+        import sso_auth
+
+        reverse_proxy 10.0.0.216:30019 {
+            flush_interval -1
+        }
+    }
+}
+
+# 22b. Stalwart Autoconfig, Autodiscover & MTA-STS Companion Hosts (ACME HTTP-01 + Discovery Only)
+autoconfig.vinhthang.dev, autodiscover.vinhthang.dev, mta-sts.vinhthang.dev, ua-auto-config.vinhthang.dev {
+    import security_headers
+
+    @discovery path /.well-known/* /autodiscover/* /mail/config-v1.1.xml
+    handle @discovery {
+        reverse_proxy 10.0.0.216:30019 {
+            import strip_auth_headers
+        }
+    }
+
+    handle {
+        respond 404
+    }
+}
+
+# 23. SnappyMail Browser Webmail Client (Central Google OAuth2 SSO Protected)
+webmail.vinhthang.dev {
+    import security_headers
+    import sso_auth
+
+    request_body {
+        max_size 50MB
+    }
+    reverse_proxy 10.0.0.216:30024 {
+        flush_interval -1
+    }
+}
+
 :2019 {
     metrics
 }

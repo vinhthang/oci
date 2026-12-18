@@ -1,0 +1,146 @@
+{{- if .Values.snappymail.enabled }}
+{{- $edgeIp := (.Values.otelCollector).edgeGatewayInternalIp | default "10.0.0.235" }}
+{{- $mailHost := (.Values.stalwart).hostname | default "mail.vinhthang.dev" }}
+{{- $domain := .Values.snappymail.defaultDomain | default "vinhthang.dev" }}
+{{- $port := .Values.snappymail.port | default 8888 }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snappymail
+  namespace: {{ .Values.snappymail.namespace | default "apps" }}
+  labels:
+    app: snappymail
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: snappymail
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: snappymail
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: {{ .Values.snappymail.nodeSelector | default .Values.global.armNodeHostname }}
+      hostAliases:
+        - ip: {{ $edgeIp | quote }}
+          hostnames:
+            - {{ $mailHost | quote }}
+      initContainers:
+        - name: seed-domain-config
+          image: "{{ .Values.snappymail.image.repository }}:{{ .Values.snappymail.image.tag }}"
+          imagePullPolicy: {{ .Values.snappymail.image.pullPolicy | default "IfNotPresent" }}
+          command:
+            - "/bin/sh"
+            - "-c"
+            - |
+              set -e
+              DOMAIN_DIR="/var/lib/snappymail/_data_/_default_/domains"
+              DOMAIN_FILE="${DOMAIN_DIR}/{{ $domain }}.json"
+              mkdir -p "$DOMAIN_DIR"
+              if [ ! -s "$DOMAIN_FILE" ]; then
+                cat > "$DOMAIN_FILE" <<'EOF'
+              {
+                  "IMAP": {
+                      "host": "{{ .Values.snappymail.imapHost | default "mail.vinhthang.dev" }}",
+                      "port": {{ .Values.snappymail.imapPort | default 993 }},
+                      "type": 1,
+                      "timeout": 300,
+                      "shortLogin": false,
+                      "lowerLogin": true,
+                      "ssl": {
+                          "verify_peer": true,
+                          "verify_peer_name": true,
+                          "allow_self_signed": false,
+                          "SNI_enabled": true
+                      }
+                  },
+                  "SMTP": {
+                      "host": "{{ .Values.snappymail.smtpHost | default "mail.vinhthang.dev" }}",
+                      "port": {{ .Values.snappymail.smtpPort | default 465 }},
+                      "type": 1,
+                      "timeout": 60,
+                      "shortLogin": false,
+                      "lowerLogin": true,
+                      "useAuth": true,
+                      "setSender": false,
+                      "usePhpMail": false,
+                      "ssl": {
+                          "verify_peer": true,
+                          "verify_peer_name": true,
+                          "allow_self_signed": false,
+                          "SNI_enabled": true
+                      }
+                  },
+                  "Sieve": {
+                      "enabled": true,
+                      "host": "{{ .Values.snappymail.sieveHost | default "stalwart.apps.svc.cluster.local" }}",
+                      "port": {{ .Values.snappymail.sievePort | default 4190 }},
+                      "type": 2,
+                      "timeout": 10,
+                      "ssl": {
+                          "verify_peer": false,
+                          "verify_peer_name": false,
+                          "allow_self_signed": true
+                      }
+                  },
+                  "whiteList": ""
+              }
+              EOF
+              fi
+          volumeMounts:
+            - name: snappymail-data
+              mountPath: /var/lib/snappymail
+      containers:
+        - name: snappymail
+          image: "{{ .Values.snappymail.image.repository }}:{{ .Values.snappymail.image.tag }}"
+          imagePullPolicy: {{ .Values.snappymail.image.pullPolicy | default "IfNotPresent" }}
+          ports:
+            - containerPort: {{ $port }}
+              name: http
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: snappymail-data
+              mountPath: /var/lib/snappymail
+          resources:
+            {{- toYaml .Values.snappymail.resources | nindent 12 }}
+      volumes:
+        - name: snappymail-data
+          hostPath:
+            path: {{ .Values.snappymail.storagePath | default "/opt/snappymail/data" | quote }}
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: snappymail
+  namespace: {{ .Values.snappymail.namespace | default "apps" }}
+  labels:
+    app: snappymail
+spec:
+  type: NodePort
+  selector:
+    app: snappymail
+  ports:
+    - name: http
+      protocol: TCP
+      port: {{ $port }}
+      targetPort: {{ $port }}
+      nodePort: {{ .Values.snappymail.nodePort | default 30024 }}
+{{- end }}

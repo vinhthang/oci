@@ -82,6 +82,13 @@ grafana:
   existingSecret: "grafana-secret"
   adminPassword: "" # REQUIRED: pass via --set grafana.adminPassword=<pw> at deploy time
   enabled: true
+  smtp:
+    enabled: false
+    host: "mail.vinhthang.dev:587"
+    fromAddress: "alerts@vinhthang.dev"
+    fromName: "Vinh Thang Fleet Grafana"
+    user: "noreply@vinhthang.dev"
+    existingSecret: "stalwart-app-smtp-secret"
   alerting:
     groupWait: "30s"
     groupInterval: "5m"
@@ -433,6 +440,15 @@ vaultwarden:
   image: docker.io/vaultwarden/server:1.37.2-alpine
   invitationsAllowed: false
   nodePort: 30010
+  smtp:
+    enabled: false
+    host: "mail.vinhthang.dev"
+    port: 587
+    security: "starttls"
+    from: "vault@vinhthang.dev"
+    fromName: "Vaultwarden (vinhthang.dev)"
+    user: "noreply@vinhthang.dev"
+    existingSecret: "stalwart-app-smtp-secret"
   resources:
     limits:
       memory: 128Mi
@@ -582,6 +598,13 @@ forgejo:
   secretKey: ""
   internalToken: ""
   webhookAllowedHostList: "review-server.apps.svc.cluster.local,external"
+  smtp:
+    enabled: false
+    host: "mail.vinhthang.dev"
+    port: 587
+    from: "git@vinhthang.dev"
+    user: "noreply@vinhthang.dev"
+    existingSecret: "stalwart-app-smtp-secret"
   image:
     repository: codeberg.org/forgejo/forgejo
     tag: "17.0.2-rootless"
@@ -621,5 +644,74 @@ rexWebui:
     limits:
       cpu: 250m
       memory: 96Mi
+
+stalwart:
+  enabled: true
+  namespace: apps
+  nodeSelector: arm10
+  hostname: "mail.vinhthang.dev"
+  domain: "vinhthang.dev"
+  publicBaseUrl: "https://mail.vinhthang.dev"
+  edgeProxyCidr: "10.0.0.235/32"
+  httpPort: 8090
+  nodePort: 30019
+  sievePort: 4190
+  mailNodePorts:
+    smtp: 30020
+    submissions: 30021
+    submission: 30022
+    imaps: 30023
+  storagePath: "/opt/stalwart"
+  existingSecret: "stalwart-secrets"
+  createSecret: false
+  enableRecoveryAdmin: false
+  adminPassword: ""
+  relay:
+    host: "smtp.resend.com"
+    port: 465
+    user: "resend"
+  relayPassword: ""
+  appSmtpSecretName: "stalwart-app-smtp-secret"
+  createAppSmtpSecret: false
+  appSmtpUser: "noreply@vinhthang.dev"
+  appSmtpPassword: ""
+  initImage: docker.io/alpine/socat:1.8.0.1
+  image:
+    repository: docker.io/stalwartlabs/stalwart
+    tag: "v1.3.1"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+
+snappymail:
+  enabled: true
+  namespace: apps
+  nodeSelector: arm10
+  port: 8888
+  nodePort: 30024
+  storagePath: "/opt/snappymail/data"
+  defaultDomain: "vinhthang.dev"
+  imapHost: "mail.vinhthang.dev"
+  imapPort: 993
+  smtpHost: "mail.vinhthang.dev"
+  smtpPort: 465
+  sieveHost: "stalwart.apps.svc.cluster.local"
+  sievePort: 4190
+  image:
+    repository: docker.io/djmaze/snappymail
+    tag: "v3.3.1"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      cpu: 300m
+      memory: 128Mi
 
 

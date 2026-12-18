@@ -44,6 +44,15 @@ ssh "${GCE_SSH_OPTS[@]}" gce10 "
   curl -fsS -X POST http://127.0.0.1:2019/load -H 'Content-Type: text/caddyfile' --data-binary @/etc/caddy/Caddyfile
 "
 
+echo "📨 5b. Synchronizing Declarative HAProxy L4 Mail Ingress to Edge Gateway (amd10)..."
+scp haproxy/haproxy.cfg amd10:/tmp/haproxy.cfg
+ssh amd10 "
+  set -e
+  haproxy -c -f /tmp/haproxy.cfg
+  sudo cp /tmp/haproxy.cfg /etc/haproxy/haproxy.cfg
+  sudo systemctl reload-or-restart haproxy
+"
+
 echo "🔍 6. Post-Sync Edge Ingress & Service Health Verification..."
 curl -fsS -I --max-time 5 "http://35.209.149.46:8088/anon/" >/dev/null || {
   echo "❌ ERROR: File server on gce10 (:8088/anon/) is DOWN after sync!" >&2

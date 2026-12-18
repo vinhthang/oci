@@ -23,6 +23,8 @@
   (dict "host" "adguard.vinhthang.dev" "path" "")
   (dict "host" "git.vinhthang.dev" "path" "/api/healthz")
   (dict "host" "rex.vinhthang.dev" "path" "/api/health")
+  (dict "host" "mail.vinhthang.dev" "path" "/healthz/live")
+  (dict "host" "webmail.vinhthang.dev" "path" "")
 -}}
 {{- $targetEntries := list -}}
 {{- range $vcnTargets -}}

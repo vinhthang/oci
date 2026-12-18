@@ -46,7 +46,7 @@ spec:
                   echo "📦 [Backup] 2. Archiving database dumps and fleet persistent data..."
                   tar -czf "$BACKUP_DIR/fleet-backup-$DATE.tar.gz" \
                     -C /tmp "pg_dump_$DATE.sql" \
-                    -C /backup-src vaultwarden memos anythingllm weaviate openviking forgejo
+                    -C /backup-src vaultwarden memos anythingllm weaviate openviking forgejo stalwart snappymail
 
                   rm -f "/tmp/pg_dump_$DATE.sql"
 
@@ -75,6 +75,12 @@ spec:
                   readOnly: true
                 - name: forgejo-storage
                   mountPath: /backup-src/forgejo
+                  readOnly: true
+                - name: stalwart-storage
+                  mountPath: /backup-src/stalwart
+                  readOnly: true
+                - name: snappymail-storage
+                  mountPath: /backup-src/snappymail
                   readOnly: true
               resources:
                 requests:
@@ -110,4 +116,12 @@ spec:
             - name: forgejo-storage
               hostPath:
                 path: /opt/forgejo
+                type: DirectoryOrCreate
+            - name: stalwart-storage
+              hostPath:
+                path: /opt/stalwart
+                type: DirectoryOrCreate
+            - name: snappymail-storage
+              hostPath:
+                path: /opt/snappymail
                 type: DirectoryOrCreate

@@ -1158,3 +1158,210 @@ def test_otel_collector_internal_vcn_hostaliases_and_deduped_httpcheck(
     }
     missing_hosts = sorted(h for h in expected_hosts if h not in mapped_hosts)
     assert not missing_hosts, f"Missing vinhthang.dev hostAliases on Deployment/otel-collector: {missing_hosts}"
+
+
+def test_stalwart_snappymail_and_opt_in_app_smtp(
+    vinhthang_fleet_default_docs: list[dict[str, Any]],
+) -> None:
+    # 1. Deployment/stalwart invariants (UID 2000, port 8090, RocksDB mounts, probes, PROXY v2 & Resend bootstrap)
+    stalwart_deps = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "Deployment" and (d.get("metadata") or {}).get("name") == "stalwart"
+    ]
+    assert len(stalwart_deps) == 1, "Expected Deployment/stalwart"
+    s_dep = stalwart_deps[0]
+    assert (s_dep.get("metadata") or {}).get("namespace") == "apps"
+    assert (s_dep.get("spec") or {}).get("strategy", {}).get("type") == "Recreate"
+
+    s_pod = s_dep["spec"]["template"]["spec"]
+    assert (s_pod.get("nodeSelector") or {}).get("kubernetes.io/hostname") == "arm10"
+    s_pod_sc = s_pod.get("securityContext") or {}
+    assert s_pod_sc.get("runAsNonRoot") is True
+    assert s_pod_sc.get("runAsUser") == 2000 and s_pod_sc.get("runAsGroup") == 2000
+    sysctls = {item.get("name"): item.get("value") for item in (s_pod_sc.get("sysctls") or [])}
+    assert sysctls.get("net.ipv4.ip_unprivileged_port_start") == "0", (
+        "Deployment/stalwart must enable net.ipv4.ip_unprivileged_port_start=0 so UID 2000 can bind :25/:465/:587/:993"
+    )
+
+    init_map = {c.get("name"): c for c in (s_pod.get("initContainers") or [])}
+    assert "init-permissions" in init_map, "Deployment/stalwart must define init-permissions initContainer"
+    perm_cmd = " ".join(init_map["init-permissions"].get("command") or []) + " " + " ".join(init_map["init-permissions"].get("args") or [])
+    assert "2000:2000" in perm_cmd and "/etc/stalwart" in perm_cmd and "/var/lib/stalwart" in perm_cmd
+
+    assert "init-registry" in init_map, "Deployment/stalwart must define pre-start init-registry initContainer"
+    reg_cmd = " ".join(init_map["init-registry"].get("command") or []) + " " + " ".join(init_map["init-registry"].get("args") or [])
+    for required_jmap in (
+        "urn:stalwart:jmap",
+        "x:Bootstrap/set",
+        "x:Http/set",
+        "xForwardedFor",
+        "x:AcmeProvider/set",
+        "Http01",
+        "x:NetworkListener/set",
+        "[::]:8090",
+        "[::]:587",
+        "10.0.0.235/32",
+        "x:MtaRoute/set",
+        "smtp.resend.com",
+        "x:MtaOutboundStrategy/set",
+    ):
+        assert required_jmap in reg_cmd, f"Stalwart init-registry JMAP bootstrap missing {required_jmap!r}"
+
+    s_c = s_pod["containers"][0]
+    assert s_c.get("image") == "docker.io/stalwartlabs/stalwart:v1.3.1"
+    s_ports = {p.get("name"): p.get("containerPort") for p in (s_c.get("ports") or [])}
+    assert s_ports == {
+        "http": 8090,
+        "smtp": 25,
+        "submissions": 465,
+        "submission": 587,
+        "imaps": 993,
+        "sieve": 4190,
+    }, f"Unexpected Stalwart containerPorts: {s_ports!r}"
+    assert 8080 not in s_ports.values()
+
+    s_env = {e.get("name"): e for e in (s_c.get("env") or [])}
+    assert (s_env.get("STALWART_RECOVERY_MODE_PORT") or {}).get("value") == "8090"
+    assert (s_env.get("STALWART_HOSTNAME") or {}).get("value") == "mail.vinhthang.dev"
+    assert (s_env.get("STALWART_PUBLIC_URL") or {}).get("value") == "https://mail.vinhthang.dev"
+    assert (s_env.get("STALWART_HEALTHCHECK_URL") or {}).get("value") == "http://127.0.0.1:8090/healthz/live"
+    assert "STALWART_RECOVERY_ADMIN" not in s_env, (
+        "STALWART_RECOVERY_ADMIN must stay disabled by default so steady-state 2FA is not bypassed"
+    )
+
+    for probe_name in ("livenessProbe", "readinessProbe"):
+        http_get = (s_c.get(probe_name) or {}).get("httpGet") or {}
+        assert http_get.get("path") == "/healthz/live" and http_get.get("port") == "http"
+
+    # 2. Service/stalwart (HTTP 8090 -> 30019 + internal ClusterIP Sieve 4190) & Service/stalwart-mail-ingress (Local 30020-30023)
+    stalwart_svcs = {
+        (d.get("metadata") or {}).get("name"): d
+        for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "Service" and (d.get("metadata") or {}).get("name") in {"stalwart", "stalwart-mail-ingress"}
+    }
+    assert set(stalwart_svcs.keys()) == {"stalwart", "stalwart-mail-ingress"}
+
+    http_svc = stalwart_svcs["stalwart"]["spec"]
+    assert http_svc.get("type") == "NodePort"
+    http_ports = {p.get("name"): p for p in (http_svc.get("ports") or [])}
+    assert http_ports["http"]["port"] == 8090 and http_ports["http"]["nodePort"] == 30019
+    assert http_ports["sieve"]["port"] == 4190 and "nodePort" not in http_ports["sieve"]
+
+    l4_svc = stalwart_svcs["stalwart-mail-ingress"]["spec"]
+    assert l4_svc.get("type") == "NodePort"
+    assert l4_svc.get("externalTrafficPolicy") == "Local"
+    l4_port_map = {p.get("port"): p.get("nodePort") for p in (l4_svc.get("ports") or [])}
+    assert l4_port_map == {25: 30020, 465: 30021, 587: 30022, 993: 30023}
+
+    # 3. Deployment/snappymail & Service/snappymail (NodePort 30024, internal VCN hostAliases -> 10.0.0.235, Sieve 4190)
+    snappy_deps = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "Deployment" and (d.get("metadata") or {}).get("name") == "snappymail"
+    ]
+    assert len(snappy_deps) == 1, "Expected Deployment/snappymail"
+    sm_pod = snappy_deps[0]["spec"]["template"]["spec"]
+    assert (sm_pod.get("nodeSelector") or {}).get("kubernetes.io/hostname") == "arm10"
+    sm_aliases = [ha for ha in (sm_pod.get("hostAliases") or []) if ha.get("ip") == "10.0.0.235"]
+    assert len(sm_aliases) == 1 and "mail.vinhthang.dev" in (sm_aliases[0].get("hostnames") or [])
+
+    sm_init = {c.get("name"): c for c in (sm_pod.get("initContainers") or [])}
+    assert "seed-domain-config" in sm_init
+    seed_cmd = " ".join(sm_init["seed-domain-config"].get("command") or []) + " " + " ".join(sm_init["seed-domain-config"].get("args") or [])
+    for sm_token in ("vinhthang.dev.json", "stalwart.apps.svc.cluster.local", "4190", '"type": 2', '"verify_peer": true'):
+        assert sm_token in seed_cmd, f"SnappyMail seed-domain-config missing {sm_token!r}"
+
+    sm_c = sm_pod["containers"][0]
+    assert sm_c.get("image") == "docker.io/djmaze/snappymail:v3.3.1"
+    assert [p.get("containerPort") for p in (sm_c.get("ports") or [])] == [8888]
+
+    snappy_svcs = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "Service" and (d.get("metadata") or {}).get("name") == "snappymail"
+    ]
+    assert len(snappy_svcs) == 1
+    assert snappy_svcs[0]["spec"]["ports"][0]["port"] == 8888
+    assert snappy_svcs[0]["spec"]["ports"][0]["nodePort"] == 30024
+
+    # 4. OTel Collector synthetic probes & Nightly Backup CronJob integration
+    otel_cm = next(
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "ConfigMap" and (d.get("metadata") or {}).get("name") == "otel-collector-config"
+    )
+    otel_cfg = yaml.safe_load(otel_cm["data"]["config.yaml"])
+    endpoints = [t.get("endpoint") for t in (otel_cfg["receivers"]["httpcheck"]["targets"] or [])]
+    assert "https://mail.vinhthang.dev/healthz/live" in endpoints
+    assert "https://webmail.vinhthang.dev" in endpoints
+
+    backup_cj = next(
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "CronJob" and (d.get("metadata") or {}).get("name") == "nightly-fleet-backup"
+    )
+    b_pod = backup_cj["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    b_c = b_pod["containers"][0]
+    b_mounts = {m.get("mountPath"): m for m in (b_c.get("volumeMounts") or [])}
+    for mount_path in ("/backup-src/stalwart", "/backup-src/snappymail"):
+        assert mount_path in b_mounts and b_mounts[mount_path].get("readOnly") is True
+    b_cmd = " ".join(b_c.get("command") or []) + " " + " ".join(b_c.get("args") or [])
+    assert "stalwart" in b_cmd and "snappymail" in b_cmd
+
+    # 5. Retained Secrets & opt-in SMTP wiring for Forgejo, Vaultwarden, and Grafana
+    proc = subprocess.run(
+        [
+            "helm",
+            "template",
+            "test",
+            str(CHARTS_DIR / "vinhthang-fleet"),
+            "--set", "stalwart.createSecret=true",
+            "--set", "stalwart.adminPassword=test-admin-pw",
+            "--set", "stalwart.relayPassword=test-resend-key",
+            "--set", "stalwart.createAppSmtpSecret=true",
+            "--set", "stalwart.appSmtpPassword=test-app-pw",
+            "--set", "forgejo.smtp.enabled=true",
+            "--set", "vaultwarden.smtp.enabled=true",
+            "--set", "grafana.smtp.enabled=true",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    rendered = [d for d in yaml.safe_load_all(proc.stdout) if isinstance(d, dict)]
+    stalwart_sec = [
+        d for d in rendered
+        if d.get("kind") == "Secret" and (d.get("metadata") or {}).get("name") == "stalwart-secrets"
+    ]
+    assert len(stalwart_sec) == 1
+    assert (stalwart_sec[0].get("metadata") or {}).get("namespace") == "apps"
+    assert ((stalwart_sec[0].get("metadata") or {}).get("annotations") or {}).get("helm.sh/resource-policy") == "keep"
+
+    app_smtp_secs = [
+        d for d in rendered
+        if d.get("kind") == "Secret" and (d.get("metadata") or {}).get("name") == "stalwart-app-smtp-secret"
+    ]
+    assert {(d.get("metadata") or {}).get("namespace") for d in app_smtp_secs} == {"apps", "observability"}
+    for sec in app_smtp_secs:
+        assert ((sec.get("metadata") or {}).get("annotations") or {}).get("helm.sh/resource-policy") == "keep"
+
+    deps_by_name = {
+        (d.get("metadata") or {}).get("name"): d
+        for d in rendered
+        if d.get("kind") == "Deployment"
+    }
+    for app_name in ("forgejo", "vaultwarden", "grafana"):
+        pod_spec = deps_by_name[app_name]["spec"]["template"]["spec"]
+        aliases = [ha for ha in (pod_spec.get("hostAliases") or []) if ha.get("ip") == "10.0.0.235"]
+        assert aliases and "mail.vinhthang.dev" in (aliases[0].get("hostnames") or []), (
+            f"Deployment/{app_name} with smtp.enabled=true must map mail.vinhthang.dev -> 10.0.0.235"
+        )
+
+    fg_env = {e.get("name"): e.get("value") for e in (deps_by_name["forgejo"]["spec"]["template"]["spec"]["containers"][0].get("env") or [])}
+    assert fg_env.get("FORGEJO__mailer__ENABLED") == "true"
+    assert fg_env.get("FORGEJO__service__ENABLE_NOTIFY_MAIL") == "true"
+    assert fg_env.get("FORGEJO__mailer__SMTP_ADDR") == "mail.vinhthang.dev"
+
+    vw_env = {e.get("name"): e.get("value") for e in (deps_by_name["vaultwarden"]["spec"]["template"]["spec"]["containers"][0].get("env") or [])}
+    assert vw_env.get("SMTP_HOST") == "mail.vinhthang.dev"
+    assert vw_env.get("SMTP_PORT") == "587"
+
+    gf_env = {e.get("name"): e.get("value") for e in (deps_by_name["grafana"]["spec"]["template"]["spec"]["containers"][0].get("env") or [])}
+    assert gf_env.get("GF_SMTP_ENABLED") == "true"
+    assert gf_env.get("GF_SMTP_HOST") == "mail.vinhthang.dev:587"

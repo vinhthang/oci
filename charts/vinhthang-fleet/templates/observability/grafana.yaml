@@ -541,6 +541,12 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/hostname: {{ .Values.global.armNodeHostname }}
+      {{- if (.Values.grafana.smtp).enabled }}
+      hostAliases:
+        - ip: {{ (.Values.otelCollector).edgeGatewayInternalIp | default "10.0.0.235" | quote }}
+          hostnames:
+            - {{ (splitList ":" ((.Values.grafana.smtp).host | default "mail.vinhthang.dev:587") | first) | quote }}
+      {{- end }}
       containers:
         - name: grafana
           image: docker.io/grafana/grafana:11.5.0
@@ -589,6 +595,26 @@ spec:
               value: "https://grafana.{{ .Values.global.domain }}"
             - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
               value: "/var/lib/grafana-dashboards/fleet-status.json"
+            {{- if (.Values.grafana.smtp).enabled }}
+            - name: GF_SMTP_ENABLED
+              value: "true"
+            - name: GF_SMTP_HOST
+              value: {{ (.Values.grafana.smtp).host | default "mail.vinhthang.dev:587" | quote }}
+            - name: GF_SMTP_STARTTLS_POLICY
+              value: "MandatoryStartTLS"
+            - name: GF_SMTP_FROM_ADDRESS
+              value: {{ (.Values.grafana.smtp).fromAddress | default "alerts@vinhthang.dev" | quote }}
+            - name: GF_SMTP_FROM_NAME
+              value: {{ (.Values.grafana.smtp).fromName | default "Vinh Thang Fleet Grafana" | quote }}
+            - name: GF_SMTP_USER
+              value: {{ (.Values.grafana.smtp).user | default "noreply@vinhthang.dev" | quote }}
+            - name: GF_SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ (.Values.grafana.smtp).existingSecret | default "stalwart-app-smtp-secret" }}
+                  key: SMTP_PASSWORD
+                  optional: true
+            {{- end }}
           livenessProbe:
             httpGet:
               path: /api/health

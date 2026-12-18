@@ -83,6 +83,11 @@ graph TD
 | **Attention Metrics** | [`attention.vinhthang.dev`](https://attention.vinhthang.dev) | Google SSO dashboard + public ingestion | `30012` (`:8086`) | `arm10` |
 | **OpenViking Context DB** | [`openviking.vinhthang.dev`](https://openviking.vinhthang.dev) | Native token auth + MCP | `30013` | `arm10` |
 | **AI Review Server** | [`review.vinhthang.dev`](https://review.vinhthang.dev) | Google SSO UI + Bearer API + HMAC webhooks | `30015` (`:8765`) | `arm10` |
+| **Collab MCP Hub** | [`collab.vinhthang.dev`](https://collab.vinhthang.dev) | Google SSO `/admin*` + public bookshelf/MCP | `30016` (`:8766`) | `arm10` |
+| **Forgejo Git Plane** | [`git.vinhthang.dev`](https://git.vinhthang.dev) | Native token/passkey auth (`REQUIRE_SIGNIN_VIEW=true`) | `30017` (`:3000`) | `arm10` |
+| **Rex WebUI** | [`rex.vinhthang.dev`](https://rex.vinhthang.dev) | Google SSO + `X-Proxy-Auth-Secret` | `30018` (`:8767`) | `arm10` |
+| **Stalwart Mail & DAV** | [`mail.vinhthang.dev`](https://mail.vinhthang.dev) | Google SSO `/admin` + public ACME/JMAP/DAV + HAProxy `PROXY-v2` L4 (`25/465/587/993`) ([Setup Guide](docs/mail-server-setup.md)) | `30019` (`:8090`), `30020–30023` | `arm10` |
+| **SnappyMail Webmail** | [`webmail.vinhthang.dev`](https://webmail.vinhthang.dev) | Google SSO (`sso_auth`) + mailbox IMAP/SMTP | `30024` (`:8888`) | `arm10` |
 | **Hugo Tech Blog** | [`vinhthang.dev`](https://vinhthang.dev) | Public dual-edge static CDN | Caddy file server | `amd10` / `gce10` |
 | **AdGuard Home** | [`adguard.vinhthang.dev`](https://adguard.vinhthang.dev) | Google SSO dashboard + DoH/DoT (`:853`) | `127.0.0.1:3000` | `amd10` |
 | **Web Reader** | [`reader.vinhthang.dev`](https://reader.vinhthang.dev) | Public edge proxy over WireGuard | `10.10.0.4:3000` | Standalone |

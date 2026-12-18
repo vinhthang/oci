@@ -88,6 +88,62 @@ resource "oci_core_security_list" "main_security_list" {
     }
   }
 
+  # Ingress: SMTP Inbound MX (25)
+  ingress_security_rules {
+    protocol    = "6"
+    source      = "0.0.0.0/0"
+    source_type = "CIDR_BLOCK"
+    stateless   = false
+    description = "SMTP MX 25"
+
+    tcp_options {
+      min = 25
+      max = 25
+    }
+  }
+
+  # Ingress: SMTPS Implicit TLS Submissions (465)
+  ingress_security_rules {
+    protocol    = "6"
+    source      = "0.0.0.0/0"
+    source_type = "CIDR_BLOCK"
+    stateless   = false
+    description = "SMTPS Submissions 465"
+
+    tcp_options {
+      min = 465
+      max = 465
+    }
+  }
+
+  # Ingress: SMTP Submission STARTTLS (587)
+  ingress_security_rules {
+    protocol    = "6"
+    source      = "0.0.0.0/0"
+    source_type = "CIDR_BLOCK"
+    stateless   = false
+    description = "SMTP Submission STARTTLS 587"
+
+    tcp_options {
+      min = 587
+      max = 587
+    }
+  }
+
+  # Ingress: IMAPS Implicit TLS (993)
+  ingress_security_rules {
+    protocol    = "6"
+    source      = "0.0.0.0/0"
+    source_type = "CIDR_BLOCK"
+    stateless   = false
+    description = "IMAPS 993"
+
+    tcp_options {
+      min = 993
+      max = 993
+    }
+  }
+
   # Ingress: DNS UDP (53)
   ingress_security_rules {
     protocol    = "17" # UDP

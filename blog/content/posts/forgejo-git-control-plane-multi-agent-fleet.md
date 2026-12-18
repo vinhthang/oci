@@ -143,4 +143,4 @@ Forgejo runs in the `apps` namespace alongside `review-server` and permits inter
 
 ---
 
-> **Related in the Series:** [Multi-Model AI PR Review Server v1.0](/posts/ai-review-server-v1-cordis-multi-agent-quorum/) · [Spec-Driven v3.2 Parallel Write-Set Governance](/posts/spec-driven-v3-five-document-lifecycle-parallel-agent-governance/) · [Rex WebUI Multi-Host Terminal Workbench](/posts/rex-webui-multi-host-terminal-workbench-wasm-ssh/)
+> **Related in the Series:** [Multi-Model AI PR Review Server v1.0](/posts/ai-review-server-v1-cordis-multi-agent-quorum/) · [Spec-Driven v3.2 Parallel Write-Set Governance](/posts/spec-driven-v3-five-document-lifecycle-parallel-agent-governance/) · [Rex WebUI Multi-Host Terminal Workbench](/posts/rex-webui-multi-host-terminal-workbench-wasm-ssh/) · [Self-Hosted Stalwart Mail Server on ARM64 K3s](/posts/self-hosted-stalwart-mail-server-k3s-haproxy-resend/)

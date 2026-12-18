@@ -39,6 +39,12 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/hostname: {{ .Values.forgejo.nodeSelector | default .Values.global.armNodeHostname }}
+      {{- if (.Values.forgejo.smtp).enabled }}
+      hostAliases:
+        - ip: {{ (.Values.otelCollector).edgeGatewayInternalIp | default "10.0.0.235" | quote }}
+          hostnames:
+            - {{ (.Values.forgejo.smtp).host | default "mail.vinhthang.dev" | quote }}
+      {{- end }}
       initContainers:
         - name: init-permissions
           image: {{ $pgVersion }}
@@ -145,7 +151,27 @@ spec:
             - name: FORGEJO__service__REQUIRE_SIGNIN_VIEW
               value: "true"
             - name: FORGEJO__service__ENABLE_NOTIFY_MAIL
-              value: "false"
+              value: {{ if (.Values.forgejo.smtp).enabled }}"true"{{ else }}"false"{{ end }}
+            {{- if (.Values.forgejo.smtp).enabled }}
+            - name: FORGEJO__mailer__ENABLED
+              value: "true"
+            - name: FORGEJO__mailer__PROTOCOL
+              value: "smtp+starttls"
+            - name: FORGEJO__mailer__SMTP_ADDR
+              value: {{ (.Values.forgejo.smtp).host | default "mail.vinhthang.dev" | quote }}
+            - name: FORGEJO__mailer__SMTP_PORT
+              value: {{ (.Values.forgejo.smtp).port | default 587 | quote }}
+            - name: FORGEJO__mailer__FROM
+              value: {{ (.Values.forgejo.smtp).from | default "git@vinhthang.dev" | quote }}
+            - name: FORGEJO__mailer__USER
+              value: {{ (.Values.forgejo.smtp).user | default "noreply@vinhthang.dev" | quote }}
+            - name: FORGEJO__mailer__PASSWD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ (.Values.forgejo.smtp).existingSecret | default "stalwart-app-smtp-secret" }}
+                  key: SMTP_PASSWORD
+                  optional: true
+            {{- end }}
             - name: FORGEJO__repository__DEFAULT_MERGE_STYLE
               value: "squash"
             - name: FORGEJO__repository.pull-request__DEFAULT_MERGE_STYLE

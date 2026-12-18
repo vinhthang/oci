@@ -1210,6 +1210,9 @@ def test_stalwart_snappymail_and_opt_in_app_smtp(
     assert '{"properties":["name","bind"]}' not in reg_cmd, (
         "x:NetworkListener/get must omit nested 'bind' map so tr '{' line parsing keeps name and id together"
     )
+    assert "LUPDATE=" in reg_cmd and "RUPDATE=" in reg_cmd, (
+        "JMAP update payloads must use separate LUPDATE/RUPDATE objects omitting read-only 'name'"
+    )
 
     s_c = s_pod["containers"][0]
     assert s_c.get("image") == "docker.io/stalwartlabs/stalwart:v1.3.1"

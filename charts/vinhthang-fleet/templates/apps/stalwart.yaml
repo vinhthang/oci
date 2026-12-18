@@ -194,11 +194,12 @@ spec:
               upsert_listener() {
                 LNAME="$1"; LPROTO="$2"; LBIND="$3"; LUSE_TLS="$4"; LIMPLICIT="$5"; LPROXY="$6"
                 LID=$(printf '%s' "$LISTENERS_JSON" | tr '{' '\n' | grep "\"name\":\"${LNAME}\"" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p' | head -n 1)
-                LPAYLOAD="{\"name\":\"${LNAME}\",\"protocol\":\"${LPROTO}\",\"bind\":{\"${LBIND}\":true},\"useTls\":${LUSE_TLS},\"implicitTls\":${LIMPLICIT},\"overrideProxyTrustedNetworks\":${LPROXY}}"
+                LUPDATE="{\"protocol\":\"${LPROTO}\",\"bind\":{\"${LBIND}\":true},\"useTls\":${LUSE_TLS},\"implicitTls\":${LIMPLICIT},\"overrideProxyTrustedNetworks\":${LPROXY}}"
+                LCREATE="{\"name\":\"${LNAME}\",\"protocol\":\"${LPROTO}\",\"bind\":{\"${LBIND}\":true},\"useTls\":${LUSE_TLS},\"implicitTls\":${LIMPLICIT},\"overrideProxyTrustedNetworks\":${LPROXY}}"
                 if [ -n "$LID" ]; then
-                  jmap_call "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:NetworkListener/set\",{\"update\":{\"${LID}\":${LPAYLOAD}}},\"lu\"]]}" >/dev/null
+                  jmap_call "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:NetworkListener/set\",{\"update\":{\"${LID}\":${LUPDATE}}},\"lu\"]]}" >/dev/null
                 else
-                  jmap_call "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:NetworkListener/set\",{\"create\":{\"new_${LNAME}\":${LPAYLOAD}}},\"lc\"]]}" >/dev/null
+                  jmap_call "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:NetworkListener/set\",{\"create\":{\"new_${LNAME}\":${LCREATE}}},\"lc\"]]}" >/dev/null
                 fi
               }
 
@@ -219,11 +220,12 @@ spec:
               if [ -n "${SMTP_RELAY_PASSWORD:-}" ]; then
                 RELAY_USER="${SMTP_RELAY_USER:-resend}"
                 RID=$(printf '%s' "$ROUTES_JSON" | tr '{' '\n' | grep '"name":"resend"' | sed -n 's/.*"id":"\([^"]*\)".*/\1/p' | head -n 1)
-                RPAYLOAD="{\"@type\":\"Relay\",\"name\":\"resend\",\"host\":\"{{ $relayHost }}\",\"port\":{{ $relayPort }},\"protocol\":\"smtp\",\"implicitTls\":true,\"auth\":{\"@type\":\"Basic\",\"username\":\"${RELAY_USER}\",\"secret\":{\"@type\":\"EnvironmentVariable\",\"variableName\":\"SMTP_RELAY_PASSWORD\"}}}"
+                RUPDATE="{\"host\":\"{{ $relayHost }}\",\"port\":{{ $relayPort }},\"protocol\":\"smtp\",\"implicitTls\":true,\"auth\":{\"@type\":\"Basic\",\"username\":\"${RELAY_USER}\",\"secret\":{\"@type\":\"EnvironmentVariable\",\"variableName\":\"SMTP_RELAY_PASSWORD\"}}}"
+                RCREATE="{\"@type\":\"Relay\",\"name\":\"resend\",\"host\":\"{{ $relayHost }}\",\"port\":{{ $relayPort }},\"protocol\":\"smtp\",\"implicitTls\":true,\"auth\":{\"@type\":\"Basic\",\"username\":\"${RELAY_USER}\",\"secret\":{\"@type\":\"EnvironmentVariable\",\"variableName\":\"SMTP_RELAY_PASSWORD\"}}}"
                 if [ -n "$RID" ]; then
-                  jmap_call "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:MtaRoute/set\",{\"update\":{\"${RID}\":${RPAYLOAD}}},\"ru\"]]}" >/dev/null
+                  jmap_call "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:MtaRoute/set\",{\"update\":{\"${RID}\":${RUPDATE}}},\"ru\"]]}" >/dev/null
                 else
-                  jmap_call "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:MtaRoute/set\",{\"create\":{\"new_resend\":${RPAYLOAD}}},\"rc\"]]}" >/dev/null
+                  jmap_call "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:MtaRoute/set\",{\"create\":{\"new_resend\":${RCREATE}}},\"rc\"]]}" >/dev/null
                 fi
                 jmap_call '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:MtaOutboundStrategy/set",{"update":{"singleton":{"route":{"match":{"0":{"if":"is_local_domain(rcpt_domain)","then":"'\''local'\''"}},"else":"'\''resend'\''"}}}},"os0"]]}' >/dev/null
               fi

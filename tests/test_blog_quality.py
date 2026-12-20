@@ -51,6 +51,7 @@ def test_blog_static_favicons_and_og_banner() -> None:
         "images/diagrams/agy-usage-monitor-architecture.svg",
         "images/diagrams/rex-webui-architecture.svg",
         "images/diagrams/spec-driven-v3-architecture.svg",
+        "images/diagrams/agy-fast-rtk-codegraph-architecture.svg",
     ):
         svg_path = STATIC_DIR / svg_rel
         assert svg_path.is_file(), f"Missing SVG static asset: blog/static/{svg_rel}"
@@ -110,7 +111,7 @@ def test_blog_layouts_mermaid_katex_and_retention() -> None:
 
 def test_all_blog_posts_frontmatter_and_seo() -> None:
     posts = sorted(POSTS_DIR.glob("*.md"))
-    assert len(posts) >= 26, f"Expected at least 26 blog posts, found {len(posts)}"
+    assert len(posts) >= 28, f"Expected at least 28 blog posts, found {len(posts)}"
     assert (POSTS_DIR / "agy-usage-monitor-clean-room-mcp-app-telemetry.md").is_file(), (
         "Missing agy-usage-monitor-clean-room-mcp-app-telemetry.md blog post"
     )
@@ -122,6 +123,9 @@ def test_all_blog_posts_frontmatter_and_seo() -> None:
     )
     assert (POSTS_DIR / "spec-driven-v3-five-document-lifecycle-parallel-agent-governance.md").is_file(), (
         "Missing spec-driven-v3-five-document-lifecycle-parallel-agent-governance.md blog post"
+    )
+    assert (POSTS_DIR / "agy-fast-rtk-codegraph-surgical-agent-execution-stack.md").is_file(), (
+        "Missing agy-fast-rtk-codegraph-surgical-agent-execution-stack.md blog post"
     )
 
     issues: list[str] = []
@@ -329,6 +333,31 @@ def test_spec_driven_v3_post_faq_and_crosslinks() -> None:
 
     _, sep_body = _read_frontmatter(POSTS_DIR / f"{sep_slug}.md")
     assert f"](/posts/{v3_slug}/)" in sep_body, f"{sep_slug} is missing a link to {v3_slug}"
+
+
+def test_agy_fast_rtk_codegraph_post_faq_and_crosslinks() -> None:
+    slug = "agy-fast-rtk-codegraph-surgical-agent-execution-stack"
+    fm, body = _read_frontmatter(POSTS_DIR / f"{slug}.md")
+    _assert_visible_faq(fm.get("faq"), body, minimum=4)
+
+    assert "3-Tool Surgical Profile" in body or "batch_search,apply_edits,run_checks" in body
+    for token in ("4.21x", "117,167", ".codegraph/", "agy_hook_mux"):
+        assert token in body, f"{slug} is missing expected invariant {token!r}"
+
+    for target in (
+        "agy-usage-monitor-clean-room-mcp-app-telemetry",
+        "attention-dilution-context-windows-agents",
+        "attention-guard-adaptive-workflows-and-lifecycle-evolution",
+        "spec-driven-v3-five-document-lifecycle-parallel-agent-governance",
+    ):
+        assert f"](/posts/{target}/)" in body, f"{slug} is missing outbound link to {target}"
+
+    for source in (
+        "agy-usage-monitor-clean-room-mcp-app-telemetry",
+        "attention-dilution-context-windows-agents",
+    ):
+        _, src_body = _read_frontmatter(POSTS_DIR / f"{source}.md")
+        assert f"](/posts/{slug}/)" in src_body, f"{source} is missing inbound link to {slug}"
 
 
 def test_all_blog_posts_connected_graph_and_faq_coverage() -> None:

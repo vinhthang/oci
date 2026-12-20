@@ -195,4 +195,4 @@ It opens `conversation_summaries.db` via Node 22.18+ `node:sqlite` in read-only 
 
 * **Source & CI**: [github.com/vinhthang/agy-usage-monitor](https://github.com/vinhthang/agy-usage-monitor) — verified with `tsc --noEmit`, `verify:dist`, and `node --test` across Linux, macOS, and Windows.
 
-> **Related in the Series:** [Why 1M-Token Context Windows Cause Attention Dilution](/posts/attention-dilution-context-windows-agents/) · [Attention Guard Adaptive Workflows & Flash Tiering](/posts/attention-guard-adaptive-workflows-and-lifecycle-evolution/) · [Rex WebUI Multi-Host Terminal Workbench](/posts/rex-webui-multi-host-terminal-workbench-wasm-ssh/)
+> **Related in the Series:** [Why 1M-Token Context Windows Cause Attention Dilution](/posts/attention-dilution-context-windows-agents/) · [Attention Guard Adaptive Workflows & Flash Tiering](/posts/attention-guard-adaptive-workflows-and-lifecycle-evolution/) · [Rex WebUI Multi-Host Terminal Workbench](/posts/rex-webui-multi-host-terminal-workbench-wasm-ssh/) · [The Surgical Agent Execution Stack (agy-fast, RTK & CodeGraph)](/posts/agy-fast-rtk-codegraph-surgical-agent-execution-stack/)

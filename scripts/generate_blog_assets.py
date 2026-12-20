@@ -520,6 +520,101 @@ def _write_spec_driven_v3_svg() -> None:
     (DIAGRAMS_DIR / "spec-driven-v3-architecture.svg").write_text(svg, encoding="utf-8")
 
 
+def _write_agy_fast_rtk_codegraph_svg() -> None:
+    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" role="img" aria-label="Surgical Agent Execution Stack combining agy-fast 3-Tool Profile, RTK, CodeGraph, and agy_hook_mux">
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="430" rx="16" fill="#0b1120" stroke="#334155" stroke-width="1.5"/>
+  <text x="28" y="38" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15.5" font-weight="700">Surgical Agent Execution Stack — agy-fast (3-Tool) • RTK • CodeGraph • agy_hook_mux</text>
+  <text x="28" y="58" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">Zero Client Patching • 13–17 µs Safety-Tier-1 Reads • 4.21x MCP Op Packing • 117,167 RTK Shell Runs • .codegraph/ Gating</text>
+
+  <!-- Left Column: agy_hook_mux.py (In-Process Gate) -->
+  <rect x="24" y="82" width="272" height="320" rx="12" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="40" y="106" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="12" font-weight="700">agy_hook_mux.py (In-Process Gate)</text>
+
+  <rect x="38" y="120" width="244" height="58" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="142" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">SessionStart (&lt;50 ms)</text>
+  <text x="50" y="160" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">&lt;=1.5 KB repo snapshot + 24 KB rule check</text>
+
+  <rect x="38" y="188" width="244" height="62" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="210" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">PreToolUse Multiplexer</text>
+  <text x="50" y="227" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">gitleaks + rtk normalizer + batch_search</text>
+  <text x="50" y="241" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">content clamp (maxResults: 12 on &gt;=6)</text>
+
+  <rect x="38" y="260" width="244" height="58" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="282" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Subagent &amp; Swarm Brief</text>
+  <text x="50" y="300" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Auto-injects agy-fast MCP/--cli + 180s cap</text>
+
+  <rect x="38" y="328" width="244" height="60" rx="8" fill="url(#card)" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="50" y="350" fill="#fcd34d" font-family="ui-monospace, monospace" font-size="12" font-weight="700">150k Cliff &amp; 240s Watchdog</text>
+  <text x="50" y="368" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Transcript tail check + stateless Stop gate</text>
+
+  <!-- Center Column: 4-Tier Surgical Routing Engine -->
+  <rect x="330" y="82" width="280" height="320" rx="12" fill="url(#card)" stroke="#a78bfa" stroke-width="2"/>
+  <text x="346" y="108" fill="#c4b5fd" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700">4-Tier Surgical Routing Engine</text>
+
+  <rect x="346" y="122" width="248" height="60" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="143" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Tier 0: Native read_file (13–17 µs)</text>
+  <text x="358" y="161" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Whole &lt;=800L &amp; ranged slices • 0 cloud calls</text>
+
+  <rect x="346" y="190" width="248" height="62" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="211" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Tier 1: CodeGraph v0.9.3 + ast-grep</text>
+  <text x="358" y="229" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">.codegraph/ call/impact graph (197 queries)</text>
+  <text x="358" y="244" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">+ ast_outline.py Tree-sitter AST (&gt;500L)</text>
+
+  <rect x="346" y="260" width="248" height="62" rx="8" fill="#0b1120" stroke="#a78bfa" stroke-width="1"/>
+  <text x="358" y="281" fill="#c4b5fd" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Tier 2: agy-fast v0.4.0 (3 Eager Tools)</text>
+  <text x="358" y="299" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">batch_search, apply_edits (+verify), run_checks</text>
+  <text x="358" y="314" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">&lt;=8.8 KB UTF-8 cap • 1/N Tier-2 cloud reviews</text>
+
+  <rect x="346" y="330" width="248" height="58" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="351" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Tier 3: RTK v1.2.1 Shell Filter</text>
+  <text x="358" y="369" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Single CLI/K8s/test • kubectl hoist &amp; rtk json</text>
+
+  <!-- Right Column: Measured Impact (418 Sessions) -->
+  <rect x="644" y="82" width="252" height="320" rx="12" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="658" y="106" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">Measured Impact (418 Sessions)</text>
+
+  <rect x="656" y="122" width="228" height="128" rx="10" fill="url(#card)" stroke="#10b981" stroke-width="2"/>
+  <text x="668" y="146" fill="#10b981" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Turn &amp; Throughput Gains</text>
+  <text x="668" y="168" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">• -31.6% turns / 10 logical ops</text>
+  <text x="668" y="186" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">  (-28.0% main • -56.3% subagents)</text>
+  <text x="668" y="206" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">• +46.8% effective tok/s (49.5 -&gt; 72.6)</text>
+  <text x="668" y="224" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">• -85.4% redundant edit_file ratio</text>
+  <text x="668" y="241" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5">  (45.7% -&gt; 6.7% • 4.21x packing)</text>
+
+  <rect x="656" y="264" width="228" height="124" rx="10" fill="url(#card)" stroke="#10b981" stroke-width="2"/>
+  <text x="668" y="288" fill="#10b981" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Cache, Spill &amp; Shell Hygiene</text>
+  <text x="668" y="310" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">• 0 output.txt spills (2,518 calls)</text>
+  <text x="668" y="328" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">• -89.5% cache-collapse turns (86 -&gt; 9)</text>
+  <text x="668" y="346" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">• 11.1M RTK tokens saved (25.7%)</text>
+  <text x="668" y="364" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">  + 4,889 oversized outputs blocked</text>
+  <text x="668" y="381" fill="#34d399" font-family="ui-monospace, monospace" font-size="10">• 0.8% run_checks batch=1 leaks</text>
+
+  <!-- Connecting Arrows -->
+  <line x1="296" y1="149" x2="326" y2="149" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <line x1="296" y1="219" x2="326" y2="219" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <line x1="296" y1="289" x2="326" y2="289" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <line x1="296" y1="358" x2="326" y2="358" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <line x1="610" y1="186" x2="652" y2="186" stroke="#10b981" stroke-width="2" marker-end="url(#arr-green)"/>
+  <line x1="610" y1="326" x2="652" y2="326" stroke="#10b981" stroke-width="2" marker-end="url(#arr-green)"/>
+</svg>
+"""
+    (DIAGRAMS_DIR / "agy-fast-rtk-codegraph-architecture.svg").write_text(svg, encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -540,6 +635,7 @@ def main() -> None:
     _write_agy_usage_monitor_svg()
     _write_rex_webui_svg()
     _write_spec_driven_v3_svg()
+    _write_agy_fast_rtk_codegraph_svg()
     print(f"Generated blog static assets in {STATIC_DIR}")
 
 

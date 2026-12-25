@@ -117,4 +117,5 @@ spec:
                   memory: 128Mi
           volumes:
             - name: briefing-work
-              emptyDir: {}
+              emptyDir:
+                sizeLimit: "128Mi"

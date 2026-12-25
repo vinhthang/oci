@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/managed-by: Helm
+data:
+  default.override: |
+    # Managed by vinhthang-fleet (ADR-0070) to silence CoreDNS 15s empty import glob warnings
+  default.server: |
+    # Managed by vinhthang-fleet (ADR-0070) to silence CoreDNS 15s empty import glob warnings

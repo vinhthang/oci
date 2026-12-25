@@ -107,7 +107,8 @@ spec:
             secretName: {{ $secretName }}
             defaultMode: 288
         - name: tmp
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: {{ .Values.rexWebui.tmpSizeLimit | default "128Mi" | quote }}
 ---
 apiVersion: v1
 kind: Service

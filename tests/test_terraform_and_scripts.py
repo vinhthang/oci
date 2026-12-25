@@ -256,3 +256,50 @@ def test_agy_proxy_ast_no_blocking_subprocess_and_localhost_bind() -> None:
         "scripts/agy_proxy.py must default bind host to 127.0.0.1, not 0.0.0.0"
     )
     assert "127.0.0.1" in source, "scripts/agy_proxy.py must default bind host to 127.0.0.1"
+
+
+def test_storage_tf_oci_backup_bucket_lifecycle_and_par() -> None:
+    storage_path = REPO_ROOT / "storage.tf"
+    assert storage_path.is_file(), "storage.tf must exist for OCI Object Storage backup tier"
+    storage_text = storage_path.read_text(encoding="utf-8")
+
+    bucket_block = _extract_hcl_resource_block(
+        storage_text, "oci_objectstorage_bucket", "fleet_backups"
+    )
+    assert bucket_block, "storage.tf must define oci_objectstorage_bucket.fleet_backups"
+    assert re.search(r'access_type\s*=\s*"NoPublicAccess"', bucket_block)
+    assert re.search(r'storage_tier\s*=\s*"Standard"', bucket_block)
+    assert re.search(r'versioning\s*=\s*"Disabled"', bucket_block)
+    assert re.search(r"prevent_destroy\s*=\s*true", bucket_block)
+
+    lifecycle_block = _extract_hcl_resource_block(
+        storage_text,
+        "oci_objectstorage_object_lifecycle_policy",
+        "fleet_backups_retention",
+    )
+    assert lifecycle_block, "storage.tf must define 14-day lifecycle policy"
+    assert re.search(r'action\s*=\s*"DELETE"', lifecycle_block)
+    assert re.search(r"time_amount\s*=\s*14\b", lifecycle_block)
+    assert re.search(r'time_unit\s*=\s*"DAYS"', lifecycle_block)
+    assert re.search(r"is_enabled\s*=\s*true", lifecycle_block)
+
+    par_block = _extract_hcl_resource_block(
+        storage_text, "oci_objectstorage_preauthrequest", "fleet_backups_write_par"
+    )
+    assert par_block, "storage.tf must define write-only PAR for nightly backups"
+    assert re.search(r'access_type\s*=\s*"AnyObjectWrite"', par_block)
+
+    outputs_text = (REPO_ROOT / "outputs.tf").read_text(encoding="utf-8")
+    out_match = re.search(r'output\s+"fleet_backups_write_par_url"\s*\{', outputs_text)
+    assert out_match, "outputs.tf must expose fleet_backups_write_par_url"
+    idx, depth = out_match.end(), 1
+    while idx < len(outputs_text) and depth > 0:
+        if outputs_text[idx] == "{":
+            depth += 1
+        elif outputs_text[idx] == "}":
+            depth -= 1
+        idx += 1
+    par_out_block = outputs_text[out_match.start() : idx]
+    assert re.search(r"sensitive\s*=\s*true", par_out_block), (
+        "fleet_backups_write_par_url output must be marked sensitive = true"
+    )

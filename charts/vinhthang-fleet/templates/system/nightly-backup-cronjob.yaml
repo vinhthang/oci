@@ -1,3 +1,66 @@
+{{- $nb := .Values.nightlyBackup | default dict -}}
+{{- if ($nb.enabled | default true) }}
+{{- if $nb.createSecret }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $nb.existingSecret | default "fleet-backup-secret" }}
+  namespace: system
+  annotations:
+    "helm.sh/resource-policy": "keep"
+type: Opaque
+stringData:
+  OCI_BACKUP_PAR_URL: {{ required "nightlyBackup.ociParUrl is required when nightlyBackup.createSecret=true" $nb.ociParUrl | quote }}
+  MONGODB_BACKUP_USER: {{ $nb.mongodbBackupUser | default "" | quote }}
+  MONGODB_BACKUP_PASSWORD: {{ $nb.mongodbBackupPassword | default "" | quote }}
+---
+{{- end }}
+{{- $persist := $nb.persistence | default dict -}}
+{{- if ($persist.enabled | default true) }}
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: fleet-backups-nfs-pv
+  labels:
+    app: fleet-backups-nfs
+    type: nfs
+spec:
+  capacity:
+    storage: {{ $persist.size | default "10Gi" }}
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: {{ $persist.storageClass | default "nfs-storage" }}
+  mountOptions:
+    - nfsvers=4.2
+    - hard
+    - timeo=600
+    - retrans=2
+    - noatime
+  nfs:
+    server: {{ $persist.nfsServer | default "10.0.0.10" | quote }}
+    path: {{ $persist.nfsPath | default "/opt/nfs/backups" | quote }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fleet-backups-nfs-pvc
+  namespace: system
+  labels:
+    app: fleet-backups-nfs
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ $persist.storageClass | default "nfs-storage" }}
+  selector:
+    matchLabels:
+      app: fleet-backups-nfs
+  resources:
+    requests:
+      storage: {{ $persist.size | default "10Gi" }}
+---
+{{- end }}
+{{- $secretName := $nb.existingSecret | default "fleet-backup-secret" }}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -6,7 +69,7 @@ metadata:
   labels:
     app: nightly-fleet-backup
 spec:
-  schedule: "0 19 * * *"  # Runs at 19:00 UTC daily (02:00 AM Indochina Time)
+  schedule: {{ $nb.schedule | default "0 19 * * *" | quote }}
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 2
   concurrencyPolicy: Forbid
@@ -21,9 +84,9 @@ spec:
           restartPolicy: OnFailure
           nodeSelector:
             kubernetes.io/hostname: {{ .Values.global.armNodeHostname }}
-          containers:
-            - name: backup
-              image: docker.io/pgvector/pgvector:pg18
+          initContainers:
+            - name: pg-dump
+              image: {{ $nb.pgDumpImage | default "docker.io/pgvector/pgvector:pg18" }}
               imagePullPolicy: IfNotPresent
               env:
                 - name: PGPASSWORD
@@ -35,29 +98,164 @@ spec:
                 - "/bin/sh"
                 - "-c"
                 - |
-                  set -e
+                  set -eu
+                  umask 077
+                  echo "💾 [Backup] 1. Dumping PostgreSQL 18 databases..."
+                  pg_dumpall -h postgres.data -U postgres > /work/pg_dump.sql
+                  ls -lh /work/pg_dump.sql
+              volumeMounts:
+                - name: backup-work
+                  mountPath: /work
+              resources:
+                requests:
+                  cpu: 30m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+            - name: mongo-dump
+              image: {{ $nb.mongoDumpImage | default "percona/percona-server-mongodb:8.0.26-11" }}
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: MONGODB_BACKUP_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ $secretName }}
+                      key: MONGODB_BACKUP_USER
+                      optional: true
+                - name: MONGODB_BACKUP_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ $secretName }}
+                      key: MONGODB_BACKUP_PASSWORD
+                      optional: true
+              command:
+                - "/bin/sh"
+                - "-c"
+                - |
+                  set -eu
+                  umask 077
+                  if [ -z "${MONGODB_BACKUP_USER:-}" ] || [ -z "${MONGODB_BACKUP_PASSWORD:-}" ]; then
+                    echo "⚠️ [Backup] MONGODB_BACKUP_USER/PASSWORD not set in {{ $secretName }}; skipping mongodump"
+                    exit 0
+                  fi
+                  echo "🍃 [Backup] 2. Dumping MongoDB ReplicaSet rs0 (--oplog)..."
+                  mongodump \
+                    --uri="mongodb://${MONGODB_BACKUP_USER}:${MONGODB_BACKUP_PASSWORD}@mongodb-rs0.data.svc.cluster.local:27017/?replicaSet=rs0&authSource=admin" \
+                    --oplog --gzip --archive=/work/mongodump.archive.gz
+                  ls -lh /work/mongodump.archive.gz
+              volumeMounts:
+                - name: backup-work
+                  mountPath: /work
+              resources:
+                requests:
+                  cpu: 30m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+          containers:
+            - name: backup
+              image: {{ $nb.archiveImage | default "docker.io/alpine/k8s:1.31.0" }}
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: OCI_BACKUP_PAR_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ $secretName }}
+                      key: OCI_BACKUP_PAR_URL
+                      optional: true
+              command:
+                - "/bin/sh"
+                - "-c"
+                - |
+                  set -eu
+                  umask 077
                   DATE=$(date +%Y%m%d_%H%M%S)
                   BACKUP_DIR="/backup/daily"
+                  ARCHIVE_NAME="fleet-backup-${DATE}.tar.gz"
+                  ARCHIVE_PATH="${BACKUP_DIR}/${ARCHIVE_NAME}"
                   mkdir -p "$BACKUP_DIR"
 
-                  echo "💾 [Backup] 1. Dumping PostgreSQL 18 databases..."
-                  pg_dumpall -h postgres.data -U postgres > "/tmp/pg_dump_$DATE.sql"
+                  echo "📦 [Backup] 3. Archiving DB dumps and fleet persistent state (excluding regenerable caches/models/logs)..."
+                  python3 - "$ARCHIVE_PATH" "$DATE" <<'PY'
+                  import os, stat, sys, tarfile
 
-                  echo "📦 [Backup] 2. Archiving database dumps and fleet persistent data..."
-                  tar -czf "$BACKUP_DIR/fleet-backup-$DATE.tar.gz" \
-                    -C /tmp "pg_dump_$DATE.sql" \
-                    -C /backup-src vaultwarden memos anythingllm weaviate openviking forgejo stalwart snappymail
+                  archive_path, date_tag = sys.argv[1], sys.argv[2]
+                  os.umask(0o077)
+                  excluded_prefixes = (
+                      "anythingllm/vector-cache",
+                      "anythingllm/models",
+                      "stalwart/logs",
+                  )
+                  sources = (
+                      "vaultwarden",
+                      "memos",
+                      "anythingllm",
+                      "weaviate",
+                      "openviking",
+                      "forgejo",
+                      "stalwart",
+                      "snappymail",
+                      "collab-mcp",
+                  )
 
-                  rm -f "/tmp/pg_dump_$DATE.sql"
+                  def is_excluded(rel: str) -> bool:
+                      for pfx in excluded_prefixes:
+                          if rel == pfx or rel.startswith(pfx + "/"):
+                              return True
+                      return False
 
-                  echo "🧹 [Backup] 3. Pruning backups older than 7 days..."
-                  find "$BACKUP_DIR" -name "fleet-backup-*.tar.gz" -mtime +7 -delete
+                  with tarfile.open(archive_path, "w:gz") as tf:
+                      if os.path.isfile("/work/pg_dump.sql"):
+                          tf.add("/work/pg_dump.sql", arcname=f"pg_dump_{date_tag}.sql", recursive=False)
+                      if os.path.isfile("/work/mongodump.archive.gz"):
+                          tf.add("/work/mongodump.archive.gz", arcname=f"mongodump_{date_tag}.archive.gz", recursive=False)
+                      for svc in sources:
+                          base = os.path.join("/backup-src", svc)
+                          if not os.path.exists(base):
+                              continue
+                          for root, dirs, files in os.walk(base, followlinks=False):
+                              rel_root = os.path.relpath(root, "/backup-src")
+                              if is_excluded(rel_root):
+                                  dirs[:] = []
+                                  continue
+                              dirs[:] = [
+                                  d for d in sorted(dirs)
+                                  if not is_excluded(os.path.join(rel_root, d))
+                              ]
+                              tf.add(root, arcname=rel_root, recursive=False)
+                              for fn in sorted(files):
+                                  fp = os.path.join(root, fn)
+                                  rel_fp = os.path.join(rel_root, fn)
+                                  if is_excluded(rel_fp):
+                                      continue
+                                  st = os.lstat(fp)
+                                  if stat.S_ISSOCK(st.st_mode) or stat.S_ISFIFO(st.st_mode):
+                                      continue
+                                  tf.add(fp, arcname=rel_fp, recursive=False)
+                  os.chmod(archive_path, 0o600)
+                  PY
 
-                  echo "✅ [Backup] Backup created successfully: $BACKUP_DIR/fleet-backup-$DATE.tar.gz"
+                  rm -f /work/pg_dump.sql /work/mongodump.archive.gz
+
+                  if [ -n "${OCI_BACKUP_PAR_URL:-}" ]; then
+                    echo "☁️ [Backup] 4. Uploading ${ARCHIVE_NAME} to OCI Always Free Object Storage..."
+                    curl -sS --fail-with-body --retry 3 --retry-delay 5 \
+                      -T "$ARCHIVE_PATH" "${OCI_BACKUP_PAR_URL}${ARCHIVE_NAME}"
+                    echo "✅ [Backup] Off-host OCI Object Storage upload succeeded."
+                  else
+                    echo "⚠️ [Backup] OCI_BACKUP_PAR_URL not configured in {{ $secretName }}; skipping off-host upload."
+                  fi
+
+                  echo "🧹 [Backup] 5. Pruning amd11 NFS backups older than 7 days..."
+                  find "$BACKUP_DIR" -name "fleet-backup-*.tar.gz" -mtime +6 -delete
+
+                  echo "✅ [Backup] Completed: ${ARCHIVE_PATH}"
                   ls -lh "$BACKUP_DIR"
               volumeMounts:
-                - name: host-backups
+                - name: fleet-backups
                   mountPath: /backup/daily
+                - name: backup-work
+                  mountPath: /work
                 - name: vaultwarden-storage
                   mountPath: /backup-src/vaultwarden
                   readOnly: true
@@ -82,6 +280,9 @@ spec:
                 - name: snappymail-storage
                   mountPath: /backup-src/snappymail
                   readOnly: true
+                - name: collab-mcp-storage
+                  mountPath: /backup-src/collab-mcp
+                  readOnly: true
               resources:
                 requests:
                   cpu: 30m
@@ -89,10 +290,18 @@ spec:
                 limits:
                   memory: 256Mi
           volumes:
-            - name: host-backups
+            - name: fleet-backups
+              {{- if ($persist.enabled | default true) }}
+              persistentVolumeClaim:
+                claimName: fleet-backups-nfs-pvc
+              {{- else }}
               hostPath:
                 path: /opt/backups
                 type: DirectoryOrCreate
+              {{- end }}
+            - name: backup-work
+              emptyDir:
+                sizeLimit: {{ $nb.workSizeLimit | default "1Gi" | quote }}
             - name: vaultwarden-storage
               hostPath:
                 path: /opt/vaultwarden/data
@@ -125,3 +334,8 @@ spec:
               hostPath:
                 path: /opt/snappymail
                 type: DirectoryOrCreate
+            - name: collab-mcp-storage
+              hostPath:
+                path: {{ .Values.collabMcp.storagePath | default "/opt/collab-mcp/data" }}
+                type: DirectoryOrCreate
+{{- end }}

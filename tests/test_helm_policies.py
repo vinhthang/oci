@@ -913,7 +913,7 @@ def test_ai_commander_v060_runtime_rbac_digest_and_metrics(
 ) -> None:
     expected_image = (
         "ghcr.io/vinhthang/ai-incident-commander"
-        "@sha256:ded51700eaadf9ef6adeb5a909a1c392491cc37ee85344b33f144860a0986b46"
+        "@sha256:e6885b9eca966d64a430ec1857e3d30e4c81e88dc30aa901baf1d6186d20e8f9"
     )
     commander_deps = [
         d for d in vinhthang_fleet_default_docs
@@ -1022,7 +1022,7 @@ def test_collab_mcp_sets_admin_emails_for_sso(
     ]
     assert len(deps) == 1, "Expected Deployment/collab-mcp"
     container = deps[0]["spec"]["template"]["spec"]["containers"][0]
-    assert container.get("image") == "ghcr.io/vinhthang/collab-mcp:v0.9.1"
+    assert container.get("image") == "ghcr.io/vinhthang/collab-mcp:v0.12.0"
 
     env_map = {e.get("name"): e for e in (container.get("env") or [])}
     assert (env_map.get("TRUST_ADMIN_SSO_HEADER") or {}).get("value") == "true"
@@ -1409,3 +1409,147 @@ def test_anythingllm_opt_in_retained_agy_proxy_secret(
     anns = (sec.get("metadata") or {}).get("annotations") or {}
     assert anns.get("helm.sh/resource-policy") == "keep"
     assert (sec.get("stringData") or {}).get("AGY_PROXY_API_KEY") == "test-proxy-key"
+
+
+def test_four_tier_storage_strategy_backups_and_vmagent_relabel(
+    vinhthang_fleet_default_docs: list[dict[str, Any]],
+) -> None:
+    # 1. Static NFSv4.2 PV & PVC on amd11 (/opt/nfs/backups)
+    pvs = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "PersistentVolume"
+        and (d.get("metadata") or {}).get("name") == "fleet-backups-nfs-pv"
+    ]
+    assert len(pvs) == 1, "Expected PersistentVolume/fleet-backups-nfs-pv"
+    pv_spec = pvs[0]["spec"]
+    assert pv_spec.get("persistentVolumeReclaimPolicy") == "Retain"
+    assert pv_spec.get("storageClassName") == "nfs-storage"
+    assert "nfsvers=4.2" in (pv_spec.get("mountOptions") or [])
+    assert (pv_spec.get("nfs") or {}).get("server") == "10.0.0.10"
+    assert (pv_spec.get("nfs") or {}).get("path") == "/opt/nfs/backups"
+
+    pvcs = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "PersistentVolumeClaim"
+        and (d.get("metadata") or {}).get("name") == "fleet-backups-nfs-pvc"
+    ]
+    assert len(pvcs) == 1, "Expected PersistentVolumeClaim/fleet-backups-nfs-pvc"
+    assert (pvcs[0].get("metadata") or {}).get("namespace") == "system"
+
+    # 2. CronJob/nightly-fleet-backup uses NFS PVC, pg-dump & mongo-dump initContainers, excludes caches/logs, uploads OCI PAR
+    backup_cj = next(
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "CronJob"
+        and (d.get("metadata") or {}).get("name") == "nightly-fleet-backup"
+    )
+    b_pod = backup_cj["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    b_vols = {v.get("name"): v for v in (b_pod.get("volumes") or [])}
+    backups_vol = b_vols.get("host-backups") or b_vols.get("fleet-backups") or {}
+    assert (backups_vol.get("persistentVolumeClaim") or {}).get("claimName") == "fleet-backups-nfs-pvc", (
+        f"nightly-fleet-backup must mount fleet-backups-nfs-pvc, got {backups_vol!r}"
+    )
+    assert "hostPath" not in backups_vol, "nightly-fleet-backup must not write backups to arm10 hostPath"
+
+    init_map = {c.get("name"): c for c in (b_pod.get("initContainers") or [])}
+    assert init_map.get("pg-dump", {}).get("image") == "docker.io/pgvector/pgvector:pg18"
+    assert init_map.get("mongo-dump", {}).get("image") == "percona/percona-server-mongodb:8.0.26-11"
+
+    b_c = b_pod["containers"][0]
+    assert b_c.get("image") == "docker.io/alpine/k8s:1.31.0"
+    b_mounts = {m.get("mountPath"): m for m in (b_c.get("volumeMounts") or [])}
+    for required_src in (
+        "/backup-src/vaultwarden",
+        "/backup-src/memos",
+        "/backup-src/anythingllm",
+        "/backup-src/weaviate",
+        "/backup-src/openviking",
+        "/backup-src/forgejo",
+        "/backup-src/stalwart",
+        "/backup-src/snappymail",
+        "/backup-src/collab-mcp",
+    ):
+        assert required_src in b_mounts and b_mounts[required_src].get("readOnly") is True, (
+            f"Missing readOnly mount {required_src} on nightly-fleet-backup"
+        )
+
+    b_cmd = " ".join(b_c.get("command") or []) + " " + " ".join(b_c.get("args") or [])
+    for token in (
+        "anythingllm/vector-cache",
+        "anythingllm/models",
+        "stalwart/logs",
+        "collab-mcp",
+        "OCI_BACKUP_PAR_URL",
+    ):
+        assert token in b_cmd, f"nightly-fleet-backup command missing {token!r}"
+
+    # Retained Secret/fleet-backup-secret renders only when enabled
+    default_backup_secs = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "Secret"
+        and (d.get("metadata") or {}).get("name") == "fleet-backup-secret"
+    ]
+    assert not default_backup_secs
+    proc = subprocess.run(
+        [
+            "helm",
+            "template",
+            "test",
+            str(CHARTS_DIR / "vinhthang-fleet"),
+            "--set", "nightlyBackup.createSecret=true",
+            "--set", "nightlyBackup.ociParUrl=https://example.invalid/p/tok/n/ns/b/bk/o/",
+            "--set", "nightlyBackup.mongodbBackupUser=backup",
+            "--set", "nightlyBackup.mongodbBackupPassword=test-pw",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    rendered = [d for d in yaml.safe_load_all(proc.stdout) if isinstance(d, dict)]
+    matched_sec = [
+        d for d in rendered
+        if d.get("kind") == "Secret"
+        and (d.get("metadata") or {}).get("name") == "fleet-backup-secret"
+    ]
+    assert len(matched_sec) == 1
+    assert (matched_sec[0].get("metadata") or {}).get("namespace") == "system"
+    assert ((matched_sec[0].get("metadata") or {}).get("annotations") or {}).get("helm.sh/resource-policy") == "keep"
+
+    # 3. Bounded emptyDir.sizeLimit across key workloads
+    expected_emptydirs = [
+        ("Deployment", "ai-incident-commander", "agy-runtime"),
+        ("Deployment", "rex-webui", "tmp"),
+        ("CronJob", "daily-ai-briefing", "briefing-work"),
+        ("CronJob", "nightly-fleet-backup", "backup-work"),
+    ]
+    for kind, name, vol_name in expected_emptydirs:
+        doc = next(
+            d for d in vinhthang_fleet_default_docs
+            if d.get("kind") == kind and (d.get("metadata") or {}).get("name") == name
+        )
+        pod_spec = _iter_pod_specs(doc)[0]
+        vols = {v.get("name"): v for v in (pod_spec.get("volumes") or [])}
+        ed = (vols.get(vol_name) or {}).get("emptyDir")
+        assert isinstance(ed, dict) and ed.get("sizeLimit"), (
+            f"{kind}/{name} volume {vol_name!r} must set emptyDir.sizeLimit, got {vols.get(vol_name)!r}"
+        )
+
+    # 4. vmagent remoteWrite urlRelabelConfig drops high-cardinality apiserver/etcd buckets
+    rw_cms = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "ConfigMap"
+        and ((d.get("metadata") or {}).get("name") or "").endswith("victoria-metrics-agent-rw")
+    ]
+    assert len(rw_cms) == 1, "Expected victoria-metrics-agent-rw ConfigMap"
+    rw_yaml = "\n".join((rw_cms[0].get("data") or {}).values())
+    assert "apiserver_request_.*" in rw_yaml and "etcd_request_duration_seconds" in rw_yaml and "action: drop" in rw_yaml
+
+    # 5. ConfigMap/coredns-custom in kube-system silences CoreDNS import warnings
+    cdns_cms = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "ConfigMap"
+        and (d.get("metadata") or {}).get("name") == "coredns-custom"
+        and (d.get("metadata") or {}).get("namespace") == "kube-system"
+    ]
+    assert len(cdns_cms) == 1, "Expected ConfigMap/coredns-custom in kube-system"
+    cdns_data = cdns_cms[0].get("data") or {}
+    assert "default.override" in cdns_data and "default.server" in cdns_data

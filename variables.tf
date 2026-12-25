@@ -37,3 +37,9 @@ variable "domain_name" {
   type        = string
   default     = "vinhthang.dev"
 }
+
+variable "backup_par_expiration" {
+  description = "RFC3339 expiration timestamp for write-only OCI Object Storage backup PAR (ADR-0070)"
+  type        = string
+  default     = "2028-12-31T00:00:00Z"
+}

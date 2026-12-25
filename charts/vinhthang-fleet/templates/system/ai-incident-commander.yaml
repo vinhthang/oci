@@ -202,7 +202,8 @@ spec:
             path: /home/opc/.gemini/antigravity-cli
             type: DirectoryOrCreate
         - name: agy-runtime
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: {{ .Values.aiIncidentCommander.runtimeSizeLimit | default "1Gi" | quote }}
         {{- if .Values.aiIncidentCommander.prompts }}
         - name: templates
           configMap:

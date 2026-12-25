@@ -79,3 +79,17 @@ output "adguard_https_url" {
   description = "AdGuard Home Web Dashboard URL"
   value       = "https://adguard.${var.domain_name}"
 }
+
+# ==============================================================================
+# Off-Host Disaster Recovery Storage (ADR-0070)
+# ==============================================================================
+output "fleet_backups_bucket_name" {
+  description = "OCI Object Storage bucket name for nightly fleet backups"
+  value       = oci_objectstorage_bucket.fleet_backups.name
+}
+
+output "fleet_backups_write_par_url" {
+  description = "Write-only Pre-Authenticated Request base URL ending in /o/ for nightly backups"
+  value       = "https://objectstorage.${var.region}.oraclecloud.com${oci_objectstorage_preauthrequest.fleet_backups_write_par.access_uri}"
+  sensitive   = true
+}

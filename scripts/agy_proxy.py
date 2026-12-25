@@ -50,9 +50,14 @@ except Exception:
 
 # Model passthrough allowlist: honor real agy model IDs
 AGY_MODEL_IDS = {
-    "gemini-3.8-flash-high",
-    "gemini-3.8-flash-medium",
-    "gemini-3.8-flash-low",
+    "gemini-helium-xhigh",
+    "gemini-helium-high",
+    "gemini-helium-medium",
+    "gemini-helium-low",
+    "gemini-4-hydrogen-xhigh",
+    "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-medium",
+    "gemini-4-hydrogen-low",
     "claude-sonnet-4-6",
     "claude-opus-4-6-thinking",
     "gpt-oss-120b-medium",

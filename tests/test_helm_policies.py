@@ -414,7 +414,7 @@ def test_ai_commander_hardening_and_grafana_webhook_auth(
     env_map = {e.get("name"): e for e in (container.get("env") or [])}
     assert "GEMINI_API_KEY" not in env_map, "Unused GEMINI_API_KEY env var should be removed"
     assert env_map.get("OTEL_EXPORTER_OTLP_ENDPOINT", {}).get("value") == "otel-collector.observability.svc.cluster.local:4317"
-    assert env_map.get("AGY_MODEL", {}).get("value") == "gemini-3.8-flash-medium"
+    assert env_map.get("AGY_MODEL", {}).get("value") == "gemini-helium-medium"
     assert env_map.get("AGY_HOST_AUTH_DIR", {}).get("value") == "/mnt/host-gemini-cli"
     webhook_secret_ref = (env_map.get("WEBHOOK_AUTH_TOKEN") or {}).get("valueFrom", {}).get("secretKeyRef", {})
     assert webhook_secret_ref.get("name") == "ai-commander-webhook-secret"
@@ -717,7 +717,7 @@ def test_review_server_v100_hardening_and_forgejo_integration(
     env_map = {e.get("name"): e for e in (container.get("env") or [])}
     assert (env_map.get("NODE_ENV") or {}).get("value") == "production"
     assert (env_map.get("HOME") or {}).get("value") == "/home/node"
-    assert (env_map.get("AGY_MODEL") or {}).get("value") == "gemini-3.8-flash-medium"
+    assert (env_map.get("AGY_MODEL") or {}).get("value") == "gemini-helium-medium"
     assert (env_map.get("AGY_MODE") or {}).get("value") == "supervisor"
     assert (env_map.get("AGY_MAX_TURNS_PER_WORKER") or {}).get("value") == "1"
     assert (env_map.get("AGY_TURN_TIMEOUT_MS") or {}).get("value") == "300000"
@@ -1372,3 +1372,40 @@ def test_stalwart_snappymail_and_opt_in_app_smtp(
     gf_env = {e.get("name"): e.get("value") for e in (deps_by_name["grafana"]["spec"]["template"]["spec"]["containers"][0].get("env") or [])}
     assert gf_env.get("GF_SMTP_ENABLED") == "true"
     assert gf_env.get("GF_SMTP_HOST") == "mail.vinhthang.dev:587"
+
+
+def test_anythingllm_opt_in_retained_agy_proxy_secret(
+    vinhthang_fleet_default_docs: list[dict[str, Any]],
+) -> None:
+    default_secrets = [
+        d for d in vinhthang_fleet_default_docs
+        if d.get("kind") == "Secret" and (d.get("metadata") or {}).get("name") == "agy-proxy-secret"
+    ]
+    assert not default_secrets, "Default vinhthang-fleet render must emit no Secret/agy-proxy-secret"
+
+    proc = subprocess.run(
+        [
+            "helm",
+            "template",
+            "test",
+            str(CHARTS_DIR / "vinhthang-fleet"),
+            "--set",
+            "anythingllm.createAgyProxySecret=true",
+            "--set",
+            "anythingllm.agyProxyApiKey=test-proxy-key",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    rendered = [d for d in yaml.safe_load_all(proc.stdout) if isinstance(d, dict)]
+    matched = [
+        d for d in rendered
+        if d.get("kind") == "Secret" and (d.get("metadata") or {}).get("name") == "agy-proxy-secret"
+    ]
+    assert len(matched) == 1, f"Expected 1 Secret/agy-proxy-secret when enabled, got {len(matched)}"
+    sec = matched[0]
+    assert (sec.get("metadata") or {}).get("namespace") == "apps"
+    anns = (sec.get("metadata") or {}).get("annotations") or {}
+    assert anns.get("helm.sh/resource-policy") == "keep"
+    assert (sec.get("stringData") or {}).get("AGY_PROXY_API_KEY") == "test-proxy-key"

@@ -1,7 +1,7 @@
 aiIncidentCommander:
   enabled: true
   port: 8085
-  model: gemini-3.8-flash-medium # Validated via agy models on arm10
+  model: gemini-helium-medium # Validated via agy v1.6.0 models on arm10
   otelEndpoint: otel-collector.observability.svc.cluster.local:4317
   soakDuration: "60s"
   autoMerge: false
@@ -37,7 +37,9 @@ aiIncidentCommander:
 anythingllm:
   createSecret: false
   existingSecret: "anythingllm-secret"
+  createAgyProxySecret: false
   agyProxySecret: "agy-proxy-secret"
+  agyProxyApiKey: "" # REQUIRED when createAgyProxySecret=true: pass via --set anythingllm.agyProxyApiKey=<key>
   apiKey: "" # REQUIRED: pass via --set anythingllm.apiKey=<key> at deploy time
   enabled: true
   image: docker.io/mintplexlabs/anythingllm:1.16.0
@@ -378,7 +380,7 @@ reviewServer:
   forgejoAutoMergeOnPass: "true"
   forgejoBotUsername: "review-bot"
   agyMode: "supervisor"
-  agyModel: "gemini-3.8-flash-medium"
+  agyModel: "gemini-helium-medium"
   agyMaxTurnsPerWorker: "1"
   agyTurnTimeoutMs: "300000"
   agyMaxTurnDurationMs: "420000"

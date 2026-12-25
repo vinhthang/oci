@@ -1,3 +1,18 @@
+{{- if and .Values.anythingllm.enabled .Values.anythingllm.createAgyProxySecret }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Values.anythingllm.agyProxySecret | default "agy-proxy-secret" }}
+  namespace: apps
+  labels:
+    app: anythingllm
+  annotations:
+    "helm.sh/resource-policy": "keep"
+type: Opaque
+stringData:
+  AGY_PROXY_API_KEY: {{ required "anythingllm.agyProxyApiKey is required when createAgyProxySecret=true" .Values.anythingllm.agyProxyApiKey | quote }}
+---
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

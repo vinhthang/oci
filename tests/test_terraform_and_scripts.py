@@ -199,6 +199,12 @@ def test_agy_proxy_http_endpoints_and_auth(monkeypatch) -> None:
     assert auth_resp.status_code == 200, (
         f"GET /v1/models with valid Bearer token expected 200, got {auth_resp.status_code}"
     )
+    model_ids = {item.get("id") for item in auth_resp.json().get("data", [])}
+    assert "gemini-helium-medium" in model_ids, f"Expected gemini-helium-medium in {model_ids}"
+    assert "gemini-4-hydrogen-medium" in model_ids, f"Expected gemini-4-hydrogen-medium in {model_ids}"
+    assert "gemini-3.8-flash-medium" not in model_ids, (
+        f"Retired gemini-3.8-flash-medium must not appear in {model_ids}"
+    )
 
 
 def test_agy_proxy_discover_conversation_id(tmp_path: Path, monkeypatch) -> None:

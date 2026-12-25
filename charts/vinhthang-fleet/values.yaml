@@ -365,6 +365,7 @@ reviewServer:
   port: 8765
   nodePort: 30015
   nodeSelector: arm10
+  tmpSizeLimit: "1Gi"
   existingSecret: "review-server-secrets"
   createSecret: false
   bearerToken: ""

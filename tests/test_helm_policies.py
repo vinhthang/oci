@@ -710,9 +710,34 @@ def test_review_server_v100_hardening_and_forgejo_integration(
     container = pod_spec["containers"][0]
     assert container.get("image") == "ghcr.io/vinhthang/review-server:v1.0.1"
 
-    mount_map = {m.get("name"): m.get("mountPath") for m in (container.get("volumeMounts") or [])}
-    assert mount_map.get("host-gemini") == "/home/node/.gemini"
-    assert mount_map.get("host-config") == "/home/node/.config"
+    mounts = {m.get("name"): m for m in (container.get("volumeMounts") or [])}
+    assert mounts.get("host-agy", {}).get("mountPath") == "/usr/local/bin/agy"
+    assert mounts.get("host-agy", {}).get("readOnly") is True, (
+        "Deployment/review-server must mount host-agy read-only"
+    )
+    assert mounts.get("host-gemini", {}).get("mountPath") == "/home/node/.gemini"
+    assert mounts.get("host-gemini", {}).get("readOnly") is True, (
+        "Deployment/review-server must mount host-gemini read-only"
+    )
+    assert "host-config" not in mounts, (
+        "Deployment/review-server must not mount unused host-config (/home/opc/.config)"
+    )
+    assert mounts.get("tmp", {}).get("mountPath") == "/tmp"
+    assert not mounts.get("tmp", {}).get("readOnly"), (
+        "Deployment/review-server /tmp emptyDir must be writable for ephemeral agy workspaces"
+    )
+
+    volumes = {v.get("name"): v for v in (pod_spec.get("volumes") or [])}
+    assert "host-config" not in volumes, (
+        "Deployment/review-server must remove unused host-config volume"
+    )
+    tmp_vol = volumes.get("tmp") or {}
+    assert isinstance(tmp_vol.get("emptyDir"), dict), (
+        "Deployment/review-server must back /tmp with an emptyDir volume"
+    )
+    assert tmp_vol["emptyDir"].get("sizeLimit") == "1Gi", (
+        f"Deployment/review-server /tmp emptyDir sizeLimit expected '1Gi', got {tmp_vol!r}"
+    )
 
     env_map = {e.get("name"): e for e in (container.get("env") or [])}
     assert (env_map.get("NODE_ENV") or {}).get("value") == "production"

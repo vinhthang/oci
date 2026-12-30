@@ -202,3 +202,12 @@ def test_caddy_blog_canonical_redirect() -> None:
     assert "encode gzip zstd" in primary_blog_block, (
         "vinhthang.dev must enable gzip/zstd compression"
     )
+    assert "handle_errors" in primary_blog_block, (
+        "vinhthang.dev must define handle_errors to prevent Cloudflare caching transient 404s"
+    )
+    assert 'Cache-Control "no-store"' in primary_blog_block, (
+        "vinhthang.dev handle_errors must send Cache-Control \"no-store\" on error responses"
+    )
+    assert "/404.html" in primary_blog_block, (
+        "vinhthang.dev handle_errors must serve Hugo /404.html on 404"
+    )

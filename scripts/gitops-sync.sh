@@ -11,18 +11,22 @@ echo "=================================================="
 echo "📦 1. Upgrading entire fleet via Helm Chart (charts/vinhthang-fleet)..."
 helm upgrade --install fleet ./charts/vinhthang-fleet -n default --kube-context oci-k3s --no-hooks
 
-echo "📝 2. Synchronizing Blog, Layouts, Static Assets & Tracker to Edge Gateway (amd10)..."
+echo "📝 2. Synchronizing Blog, Layouts, Static Assets & Sync Daemons to Edge Gateways..."
 ssh amd10 "mkdir -p /opt/hugo-blog/content/posts /opt/hugo-blog/layouts /opt/hugo-blog/static"
 rsync -avz --delete blog/content/ amd10:/opt/hugo-blog/content/
 rsync -avz --delete blog/layouts/ amd10:/opt/hugo-blog/layouts/
 rsync -avz --delete blog/static/ amd10:/opt/hugo-blog/static/
 scp blog/hugo.toml amd10:/opt/hugo-blog/hugo.toml
+scp scripts/blog_sync_daemon.py amd10:/opt/hugo-blog/sync_daemon.py
+ssh amd10 "sudo systemctl restart hugo-sync.service"
+scp "${GCE_SSH_OPTS[@]}" scripts/receive_blog_site.sh gce10:/opt/hugo-blog/receive-public.sh
+ssh "${GCE_SSH_OPTS[@]}" gce10 "chmod 0755 /opt/hugo-blog/receive-public.sh"
 
 echo "🔨 3. Rebuilding Hugo Static Site on amd10 (Tokyo Edge)..."
-ssh amd10 "cd /opt/hugo-blog && hugo --minify"
+ssh amd10 "cd /opt/hugo-blog && hugo --minify --cleanDestinationDir"
 
 echo "🌍 4. Synchronizing Built Static Blog to gce10 (US-Central Edge)..."
-ssh amd10 "tar -czf - -C /opt/hugo-blog public" | ssh "${GCE_SSH_OPTS[@]}" gce10 "tar -xzf - -C /opt/hugo-blog"
+ssh amd10 "tar -czf - -C /opt/hugo-blog/public ." | ssh "${GCE_SSH_OPTS[@]}" gce10 "/opt/hugo-blog/receive-public.sh"
 
 echo "🌐 5. Synchronizing Declarative Caddyfile to Edge Gateways (amd10 + gce10)..."
 # NOTE: Do NOT use the caddy CLI reload subcommand on amd10 or gce10 — the global

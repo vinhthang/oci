@@ -162,3 +162,5 @@ The 1,079-line Python stdlib linter validates Gate 1 and Gate 2 evidence, GFM `#
 ---
 
 * **Source & Tests (`v3.2.0`)**: [github.com/vinhthang/spec-driven-plugin](https://github.com/vinhthang/spec-driven-plugin) — 97 stdlib-only validator tests passing in `tests/test_validate_specs.py`.
+
+> **Related in the Series:** [t3-rex Stateless Go Worktree Bridge](/posts/t3-rex-stateless-go-worktree-bridge-rex-server/) · [Surgical Agent Execution Stack (agy-fast, RTK & CodeGraph)](/posts/agy-fast-rtk-codegraph-surgical-agent-execution-stack/) · [Two-Stage Spec-Driven Development](/posts/two-stage-spec-driven-development-ai-review/)

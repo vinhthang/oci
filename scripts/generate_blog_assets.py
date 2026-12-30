@@ -615,6 +615,101 @@ def _write_agy_fast_rtk_codegraph_svg() -> None:
     (DIAGRAMS_DIR / "agy-fast-rtk-codegraph-architecture.svg").write_text(svg, encoding="utf-8")
 
 
+def _write_t3_rex_svg() -> None:
+    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" role="img" aria-label="t3-rex Stateless Go Worktree Bridge and Linux WireGuard Hub Architecture">
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="430" rx="16" fill="#0b1120" stroke="#334155" stroke-width="1.5"/>
+  <text x="28" y="38" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">t3-rex (v0.1.1) — Stateless T3 Code Worktree &lt;-&gt; Rex Server 1.0.1 Bridge</text>
+  <text x="28" y="58" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="12">Pure Go 1.24 (CGO_ENABLED=0, 0 deps) • Live CWD-Verified Inspection • Advisory flock • Oracle UEK PT_NOTE Patcher</text>
+
+  <!-- Left Column: Mac Thin Client & Repo Hooks -->
+  <rect x="24" y="82" width="272" height="320" rx="12" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="40" y="106" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Mac Thin Client &amp; Repo Hooks</text>
+
+  <rect x="38" y="120" width="244" height="58" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="142" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">T3 Desktop + templates/t3.json</text>
+  <text x="50" y="160" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Open in Rex, 70/30 Split &amp; runOnSettle</text>
+
+  <rect x="38" y="188" width="244" height="62" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="210" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Rex.app (Remote Control)</text>
+  <text x="50" y="227" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">rex hosts add hub ssh://10.10.0.5</text>
+  <text x="50" y="241" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Auto-focuses tabs via session.select</text>
+
+  <rect x="38" y="260" width="244" height="58" rx="8" fill="url(#card)" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="282" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">t3-hub-tunnel.sh (launchd)</text>
+  <text x="50" y="300" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">127.0.0.1:13773 -&gt; 10.10.0.5:3773</text>
+
+  <rect x="38" y="328" width="244" height="60" rx="8" fill="url(#card)" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="50" y="350" fill="#fcd34d" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Zero-WireGuard or Direct wg0</text>
+  <text x="50" y="368" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">plutil-verified plist or direct wg0 pair</text>
+
+  <!-- Center Column: t3-rex Stateless Core (Go Stdlib) -->
+  <rect x="330" y="82" width="280" height="320" rx="12" fill="url(#card)" stroke="#a78bfa" stroke-width="2"/>
+  <text x="346" y="108" fill="#c4b5fd" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700">t3-rex Stateless Core (Go Stdlib)</text>
+
+  <rect x="346" y="122" width="248" height="60" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="143" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Git Topology &amp; Disambiguation</text>
+  <text x="358" y="161" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">--git-common-dir • &lt;parent&gt;/&lt;repo&gt;#&lt;hash6&gt;</text>
+
+  <rect x="346" y="190" width="248" height="62" rx="8" fill="#0b1120" stroke="#a78bfa" stroke-width="1"/>
+  <text x="358" y="211" fill="#c4b5fd" font-family="system-ui, sans-serif" font-size="12" font-weight="700">3-Pass Live Inspection &amp; Guards</text>
+  <text x="358" y="229" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">4-way modes/process • CWD-verified settle</text>
+  <text x="358" y="244" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Alternate-screen &amp; unknown-fg protection</text>
+
+  <rect x="346" y="260" width="248" height="62" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="281" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Per-Repo flock &amp; WaitDelay</text>
+  <text x="358" y="299" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">&lt;common-dir&gt;/t3-rex.lock (open vs kill)</text>
+  <text x="358" y="314" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">1s pipe-drain grace + stripped PATH fallback</text>
+
+  <rect x="346" y="330" width="248" height="58" rx="8" fill="#0b1120" stroke="#475569" stroke-width="1"/>
+  <text x="358" y="351" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Oracle UEK ELF64 PT_NOTE Patch</text>
+  <text x="358" y="369" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">p_filesz &lt;= 4 MiB • keep p_memsz • atomic swap</text>
+
+  <!-- Right Column: Linux WireGuard Hub (arm10 / wg0) -->
+  <rect x="644" y="82" width="252" height="320" rx="12" fill="#0f172a" stroke="#475569" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="658" y="106" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">Linux WireGuard Hub (10.10.0.5)</text>
+
+  <rect x="656" y="122" width="228" height="128" rx="10" fill="url(#card)" stroke="#10b981" stroke-width="2"/>
+  <text x="668" y="146" fill="#10b981" font-family="ui-monospace, monospace" font-size="12" font-weight="700">t3code.service (:3773 wg0)</text>
+  <text x="668" y="166" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">~/.t3/service.env (0600, no eth0 bind)</text>
+  <text x="668" y="185" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• T3CODE_HOST=10.10.0.5 + DO_NOT_TRACK</text>
+  <text x="668" y="203" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• systemd drop-in path.conf + linger</text>
+  <text x="668" y="221" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• Linked worktrees in ~/.t3/worktrees/</text>
+  <text x="668" y="239" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5">• UEK-patched Node SEA t3 runtime</text>
+
+  <rect x="656" y="264" width="228" height="124" rx="10" fill="url(#card)" stroke="#10b981" stroke-width="2"/>
+  <text x="668" y="288" fill="#10b981" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Rex Server 1.0.1 (API rev 31)</text>
+  <text x="668" y="308" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">1 session/repo -&gt; 1 tab/worktree</text>
+  <text x="668" y="328" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• T3_REX_WORKTREE exported per pane</text>
+  <text x="668" y="346" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• LIFO rex kill on 0-window / 0-block</text>
+  <text x="668" y="364" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">• rex -S &lt;worker&gt; fleet fan-out</text>
+  <text x="668" y="381" fill="#34d399" font-family="ui-monospace, monospace" font-size="10">• 86 race tests • 15/15 mutants killed</text>
+
+  <!-- Connecting Arrows -->
+  <line x1="296" y1="149" x2="326" y2="149" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <line x1="296" y1="219" x2="326" y2="219" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)" marker-start="url(#arr-blue)"/>
+  <line x1="296" y1="289" x2="326" y2="289" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <line x1="296" y1="358" x2="326" y2="358" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <line x1="610" y1="186" x2="652" y2="186" stroke="#10b981" stroke-width="2" marker-end="url(#arr-green)" marker-start="url(#arr-green)"/>
+  <line x1="610" y1="326" x2="652" y2="326" stroke="#10b981" stroke-width="2" marker-end="url(#arr-green)" marker-start="url(#arr-green)"/>
+</svg>
+"""
+    (DIAGRAMS_DIR / "t3-rex-architecture.svg").write_text(svg, encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -636,6 +731,7 @@ def main() -> None:
     _write_rex_webui_svg()
     _write_spec_driven_v3_svg()
     _write_agy_fast_rtk_codegraph_svg()
+    _write_t3_rex_svg()
     print(f"Generated blog static assets in {STATIC_DIR}")
 
 

@@ -52,6 +52,7 @@ def test_blog_static_favicons_and_og_banner() -> None:
         "images/diagrams/rex-webui-architecture.svg",
         "images/diagrams/spec-driven-v3-architecture.svg",
         "images/diagrams/agy-fast-rtk-codegraph-architecture.svg",
+        "images/diagrams/t3-rex-architecture.svg",
     ):
         svg_path = STATIC_DIR / svg_rel
         assert svg_path.is_file(), f"Missing SVG static asset: blog/static/{svg_rel}"
@@ -111,7 +112,7 @@ def test_blog_layouts_mermaid_katex_and_retention() -> None:
 
 def test_all_blog_posts_frontmatter_and_seo() -> None:
     posts = sorted(POSTS_DIR.glob("*.md"))
-    assert len(posts) >= 28, f"Expected at least 28 blog posts, found {len(posts)}"
+    assert len(posts) >= 29, f"Expected at least 29 blog posts, found {len(posts)}"
     assert (POSTS_DIR / "agy-usage-monitor-clean-room-mcp-app-telemetry.md").is_file(), (
         "Missing agy-usage-monitor-clean-room-mcp-app-telemetry.md blog post"
     )
@@ -126,6 +127,9 @@ def test_all_blog_posts_frontmatter_and_seo() -> None:
     )
     assert (POSTS_DIR / "agy-fast-rtk-codegraph-surgical-agent-execution-stack.md").is_file(), (
         "Missing agy-fast-rtk-codegraph-surgical-agent-execution-stack.md blog post"
+    )
+    assert (POSTS_DIR / "t3-rex-stateless-go-worktree-bridge-rex-server.md").is_file(), (
+        "Missing t3-rex-stateless-go-worktree-bridge-rex-server.md blog post"
     )
 
     issues: list[str] = []
@@ -355,6 +359,30 @@ def test_agy_fast_rtk_codegraph_post_faq_and_crosslinks() -> None:
     for source in (
         "agy-usage-monitor-clean-room-mcp-app-telemetry",
         "attention-dilution-context-windows-agents",
+    ):
+        _, src_body = _read_frontmatter(POSTS_DIR / f"{source}.md")
+        assert f"](/posts/{slug}/)" in src_body, f"{source} is missing inbound link to {slug}"
+
+
+def test_t3_rex_post_faq_and_crosslinks() -> None:
+    slug = "t3-rex-stateless-go-worktree-bridge-rex-server"
+    fm, body = _read_frontmatter(POSTS_DIR / f"{slug}.md")
+    _assert_visible_faq(fm.get("faq"), body, minimum=4)
+
+    for token in ("CGO_ENABLED=0", "PT_NOTE", "t3-rex.lock", "WaitDelay", "com.superlogical.terminal"):
+        assert token in body, f"{slug} is missing expected invariant {token!r}"
+
+    for target in (
+        "rex-webui-multi-host-terminal-workbench-wasm-ssh",
+        "spec-driven-v3-five-document-lifecycle-parallel-agent-governance",
+        "agy-fast-rtk-codegraph-surgical-agent-execution-stack",
+        "gcp-always-free-oracle-linux-10-cross-cloud",
+    ):
+        assert f"](/posts/{target}/)" in body, f"{slug} is missing outbound link to {target}"
+
+    for source in (
+        "rex-webui-multi-host-terminal-workbench-wasm-ssh",
+        "spec-driven-v3-five-document-lifecycle-parallel-agent-governance",
     ):
         _, src_body = _read_frontmatter(POSTS_DIR / f"{source}.md")
         assert f"](/posts/{slug}/)" in src_body, f"{source} is missing inbound link to {slug}"

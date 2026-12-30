@@ -7,7 +7,7 @@ date: 2026-08-24 18:45:00+07:00
 lastmod: "2026-12-08T15:30:00+07:00"
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories:
 - Cloud Infrastructure
 - DevOps

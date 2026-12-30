@@ -6,7 +6,7 @@ author: "Thang Hoang"
 date: "2026-12-14T13:45:00+07:00"
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories: ["AI Engineering", "Software Engineering", "Architecture", "Open Source"]
 tags: ["Spec-Driven Development", "Antigravity", "Codex", "Agent Governance", "ADR", "Multi-Agent", "Python", "Open Source"]
 faq:
@@ -57,7 +57,7 @@ Because `skills/spec-driven/` carries zero platform-specific hooks, one reposito
 Rather than scattering `docs/specs/<feature>/spec.md` and `docs/plans/<feature>/plan.md` across separate trees, `v3.2` unifies every governed feature under **`docs/specs/<YYYY-MM-DD-feature-slug>/`** alongside a synchronized repo-wide catalog in `docs/specs/INDEX.md`:
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph Normative["Normative Tier (spec.md + decisions.md)"]
         Spec["spec.md<br/>EARS REQ/AC + Non-goals"]
         Dec["decisions.md<br/>Rationale or ADR + Inversion Bound"]

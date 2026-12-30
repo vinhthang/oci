@@ -4,9 +4,10 @@ description: "How we unified a 3-tool agy-fast MCP profile, RTK shell compressio
 summary: "Benchmarks from 418 Antigravity sessions and 117,167 commands: trimming agy-fast to 3 eager MCP tools, healing RTK 0%-fallback traps via agy_hook_mux, and gating CodeGraph v0.9.3 to indexed repos."
 author: "Thang Hoang"
 date: "2026-12-20T16:00:00+07:00"
+lastmod: "2026-12-30T19:15:00+07:00"
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 math: true
 categories: ["AI Engineering", "Developer Tools", "Performance", "Architecture"]
 tags: ["Antigravity", "MCP", "agy-fast", "RTK", "CodeGraph", "ast-grep", "KV-Cache", "Developer Productivity"]
@@ -18,7 +19,7 @@ faq:
   - question: "What causes 0%-fallback leaks in RTK, and how does the PreToolUse hook heal them?"
     answer: "Stock RTK falls back to raw uncompressed output when given unsupported binary prefixes (rtk python3, rtk codegraph) or kubectl global flags before the subcommand (kubectl --context prod -n apps get pods). Inside agy_hook_mux.py, rtk_antigravity_hook.py strips unsupported prefixes, routes oasdiff/buf to rtk err and swift test to rtk test, hoists kubectl subcommands ahead of global flags, bypasses heredocs safely, and auto-pipes bare gh/glab api calls through rtk json -."
   - question: "When should an agent query CodeGraph versus agy-fast batch_search or ast-grep?"
-    answer: "CodeGraph v0.9.3 is gated strictly to indexed repositories containing .codegraph/ via a model_decision rule: query codegraph_search, codegraph_context, codegraph_callers, and codegraph_impact after checking codegraph_status and respecting the ~1s watcher debounce. Use ast_outline.py or rtk ast-grep for single >500-line AST outlines, structural rewrites, and zero-caller cross-checks, and use agy-fast batch_search (symbol, related, enclosing: true) everywhere else with zero global MCP bloat."
+    answer: "CodeGraph (originally benchmarked on v0.9.3 and now upgraded to v1.6.7+) is gated strictly to indexed repositories containing .codegraph/ via a model_decision rule: call the single Read-equivalent codegraph_explore MCP tool (plus direct CLI callers/callees/impact/implementations/cycles/affected) and trust its built-in 2000ms staleness banners. Use ast_outline.py or rtk ast-grep for single >500-line AST outlines, structural rewrites, and zero-caller cross-checks, and use agy-fast batch_search (symbol, related, enclosing: true) everywhere else with zero global MCP bloat."
 ---
 
 Most coding-agent performance discussions obsess over raw LLM decode speed (`tok/s`). Across **418 real Google Antigravity sessions** (**26,687 LLM turns**, **47,692 tool calls**, **55,768 logical operations**, and **128.2 hours** of active engineering time) plus **117,167 shell executions** on our workstation, raw decode speed was rarely what made an agent feel slow.
@@ -30,7 +31,7 @@ Four structural bottlenecks dominated wall-clock time and token burn instead:
 3. **Redundant global MCP schemas & regex outline drift**: Loading five generic MCP tools or heavy code-index servers globally taxes every unrelated conversation's Turn-1 baseline context (`24,318` median tokens), while heuristic regex outliners miss nested AST scopes and transitive call graphs in large polyglot monorepos.
 4. **Fragmented hook process churn**: Spawning seven independent Python and shell `PreToolUse` / `Stop` hooks on every tool call adds hidden latency and drops routing discipline the moment a parent orchestrator delegates to a subagent or `/swarm` worker.
 
-Rather than installing three speed tools at their defaults and hoping they cooperate, we composed **`agy-fast` (`v0.4.0`)**, **`rtk` (`v1.2.1`)**, **`codegraph` (`v0.9.3`)**, and **`ast-grep`** into a single **4-Layer Surgical Agent Execution Stack**, orchestrated by an in-process Python lifecycle multiplexer (`agy_hook_mux.py`).
+Rather than installing three speed tools at their defaults and hoping they cooperate, we composed **`agy-fast`** (benchmarked on `v0.4.0`, now `v0.4.1`), **`rtk`** (benchmarked on `v1.2.1`, now `v1.4.0`), **`codegraph`** (benchmarked on `v0.9.3`, now **`v1.6.7+`**), and **`ast-grep`** into a single **4-Layer Surgical Agent Execution Stack**, orchestrated by an in-process Python lifecycle multiplexer (`agy_hook_mux.py`).
 
 ![Surgical Agent Execution Stack Architecture](/images/diagrams/agy-fast-rtk-codegraph-architecture.svg)
 
@@ -41,7 +42,7 @@ Rather than installing three speed tools at their defaults and hoping they coope
 The core engineering principle behind this stack is **strict territory separation**: no two tools compete for the same operation, and every action routes to the lowest-latency tier that satisfies its precision invariant.
 
 ```mermaid
-flowchart LR
+flowchart TD
     Agent["Antigravity Agent / Subagent"] --> Mux["agy_hook_mux.py (In-Process PreToolUse)"]
 
     subgraph Tier0["Tier 0: Local Allowlist (13-17 us, 0 Cloud Reviews)"]
@@ -49,7 +50,7 @@ flowchart LR
     end
 
     subgraph Tier1["Tier 1: Semantic Graph &amp; Structural AST"]
-        CG["CodeGraph v0.9.3 (.codegraph/ gated)<br/>search, context, callers, impact"]
+        CG["CodeGraph v1.6.7+ (.codegraph/ gated)<br/>codegraph_explore MCP + CLI callers/impact"]
         AST["ast_outline.py + rtk ast-grep<br/>Tree-sitter AST (&gt;500L) &amp; rewrites"]
     end
 
@@ -71,9 +72,9 @@ flowchart LR
 | Layer | Tool & Cap | Exact Scope | Why This Tier Wins |
 | :--- | :--- | :--- | :--- |
 | **Tier 0** | Built-in `read_file` (`46 KB` / `800` lines) | `1–2` unknown files `<=800` lines (whole file, omit `StartLine`/`EndLine`) or `4–8` known pinpointed ranges | Locally allowlisted by `agy_tool_safety` (`13–17 µs`, **0** cloud safety reviews, ~7 ms total read) |
-| **Tier 1** | `codegraph v0.9.3` + `ast_outline.py` / `rtk ast-grep` | Symbol signatures, call sites, and refactor blast radius when `.codegraph/` exists; Tree-sitter AST outlines for `>500`-line files and syntax-safe rewrites | Exact compiler/Tree-sitter structure without dumping full files or paying global MCP schema tax on unindexed repos |
-| **Tier 2** | `agy-fast v0.4.0` (**3-Tool Surgical Profile**, `<=8.8 KB` UTF-8) | `>=2` `batch_search` queries (`text`/`regex`/`symbol`/`related`/`glob`/`fuzzy`/read-only `git`), `>=2` hunks/files or edit + `<=45s` `verify` via `apply_edits`, `2–6` concurrent `run_checks` | Compresses `N` LLM turns and `N` serial Tier-2 cloud safety reviews down to **`1/N`** with **0** host `output.txt` disk spills |
-| **Tier 3** | `rtk v1.2.1` via `run_command` (`46 KB` inline) | Single CLI/VCS/K8s/test commands (`rtk git`, `rtk rg`, `rtk pytest`, `rtk go test`, `rtk kubectl`) or verbose `>8 KB` diagnostic scripts | Eliminates `batch=1` MCP overhead and `8.8 KB` spill turns while compressing noisy stdout by `25.7%–99.9%` |
+| **Tier 1** | `codegraph v1.6.7+` + `ast_outline.py` / `rtk ast-grep` | Single-tool `codegraph_explore` MCP + CLI (`callers`, `callees`, `impact`, `implementations`, `cycles`, `affected`) when `.codegraph/` exists; Tree-sitter AST outlines for `>500`-line files and syntax-safe rewrites | Exact compiler/Tree-sitter structure without dumping full files or paying global MCP schema tax on unindexed repos |
+| **Tier 2** | `agy-fast v0.4.1` (**3-Tool Surgical Profile**, `<=8.8 KB` UTF-8) | `>=2` `batch_search` queries (`text`/`regex`/`symbol`/`related`/`glob`/`fuzzy`/read-only `git`), `>=2` hunks/files or edit + `<=45s` `verify` via `apply_edits`, `2–6` concurrent `run_checks` | Compresses `N` LLM turns and `N` serial Tier-2 cloud safety reviews down to **`1/N`** with **0** host `output.txt` disk spills |
+| **Tier 3** | `rtk v1.4.0` via `run_command` (`46 KB` inline) | Single CLI/VCS/K8s/test commands (`rtk git`, `rtk rg`, `rtk pytest`, `rtk go test`, `rtk kubectl`) or verbose `>8 KB` diagnostic scripts | Eliminates `batch=1` MCP overhead and `8.8 KB` spill turns while compressing noisy stdout by `25.7%–99.9%` |
 
 ---
 
@@ -171,9 +172,11 @@ Pairing that hook with a 16-line `model_decision` rule (`~/.gemini/config/rules/
 
 ---
 
-## 4. Workspace-Gated CodeGraph (`v0.9.3`) & Tree-sitter `ast-grep`
+## 4. Workspace-Gated CodeGraph (`v0.9.3` → `v1.6.7+`) & Tree-sitter `ast-grep`
 
-If `agy-fast` optimizes *tool-call batching* and `rtk` optimizes *shell stdout*, **CodeGraph (`v0.9.3`)** and **`ast-grep`** optimize *code comprehension*—preventing agents from sequentially crawling 15 files just to trace one interface caller.
+If `agy-fast` optimizes *tool-call batching* and `rtk` optimizes *shell stdout*, **CodeGraph** and **`ast-grep`** optimize *code comprehension*—preventing agents from sequentially crawling 15 files just to trace one interface caller.
+
+> **December 2026 Upgrade (`CodeGraph v1.6.7+`, `rtk v1.4.0`, `agy-fast v0.4.1`):** After collecting the `v0.9.3` telemetry below, we upgraded CodeGraph to **`v1.6.7`**, which collapses its default MCP surface down to **one single Read-equivalent tool (`codegraph_explore`)**. It returns verbatim line-numbered source (`<n>\t<line>`) grouped by file—safe to edit directly without re-reading—alongside inline call paths (including dynamic-dispatch hops) and blast radius, while moving narrower queries (`callers`, `callees`, `impact`, `implementations`, `cycles`, `affected`) to the direct `codegraph` CLI and emitting built-in `2000ms` staleness banners whenever files change on disk.
 
 ### Why We Never Mount Heavy Code-Index MCP Servers Globally
 Early in our setup, mounting domain-specific MCP servers globally bloated every session's system prompt—even when editing a 30-line Helm template or a Hugo blog post. Using workspace-scoped `.agents/{plugins,skills}.json` profile packs (`agy-workspace-profile`), we keep global `mcp_config.json` lean and gate CodeGraph strictly behind a **`trigger: model_decision` rule** (`rules/codegraph.md` + `skills/codegraph/SKILL.md`):
@@ -230,7 +233,7 @@ Antigravity runs a 3-tier serial safety pipeline: local `agy_tool_safety` allowl
 Stock RTK falls back to raw uncompressed output when given unsupported binary prefixes (`rtk python3`, `rtk codegraph`) or `kubectl` global flags before the subcommand (`kubectl --context prod -n apps get pods`). Inside `agy_hook_mux.py`, `rtk_antigravity_hook.py` strips unsupported prefixes, routes `oasdiff`/`buf` to `rtk err` and `swift test` to `rtk test`, hoists `kubectl` subcommands ahead of global flags, bypasses heredocs safely, and auto-pipes bare `gh`/`glab api` calls through `rtk json -`.
 
 ### When should an agent query CodeGraph versus agy-fast batch_search or ast-grep?
-CodeGraph `v0.9.3` is gated strictly to indexed repositories containing `.codegraph/` via a `model_decision` rule: query `codegraph_search`, `codegraph_context`, `codegraph_callers`, and `codegraph_impact` after checking `codegraph_status` and respecting the `~1s` watcher debounce. Use `ast_outline.py` or `rtk ast-grep` for single `>500`-line AST outlines, structural rewrites, and zero-caller cross-checks, and use `agy-fast` `batch_search` (`symbol`, `related`, `enclosing: true`) everywhere else with zero global MCP bloat.
+CodeGraph (originally benchmarked on `v0.9.3` and now upgraded to **`v1.6.7+`**) is gated strictly to indexed repositories containing `.codegraph/` via a `model_decision` rule: call the single Read-equivalent `codegraph_explore` MCP tool (plus direct CLI `callers`/`callees`/`impact`/`implementations`/`cycles`/`affected`) and trust its built-in `2000ms` staleness banners. Use `ast_outline.py` or `rtk ast-grep` for single `>500`-line AST outlines, structural rewrites, and zero-caller cross-checks, and use `agy-fast` `batch_search` (`symbol`, `related`, `enclosing: true`) everywhere else with zero global MCP bloat.
 
 ---
 

@@ -6,7 +6,7 @@ author: Thang Hoang
 date: 2026-08-24 23:35:00+07:00
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories:
 - Cloud Architecture
 - Observability

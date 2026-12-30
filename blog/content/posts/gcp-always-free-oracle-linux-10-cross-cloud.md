@@ -6,7 +6,7 @@ author: Thang Hoang
 date: 2026-08-27 19:45:00+07:00
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories:
 - Cloud Infrastructure
 tags:
@@ -114,7 +114,7 @@ sudo sysctl -p /etc/sysctl.d/99-swap.conf
 
 ## ☸️ 4. Joining K3s Kubernetes Over a WireGuard Mesh
 
-With `gce10` connected to `amd10` over WireGuard (`10.10.0.4` $\leftrightarrow$ `10.10.0.1`), we joined `gce10` to the master on `arm10` (`10.0.0.216`):
+With `gce10` connected to `amd10` over WireGuard (`10.10.0.4` ↔ `10.10.0.1`), we joined `gce10` to the master on `arm10` (`10.0.0.216`):
 
 ```bash
 curl -sfL https://get.k3s.io | INSTALL_K3S_SKIP_SELINUX_RPM=true \

@@ -6,7 +6,7 @@ author: "Thang Hoang"
 date: "2026-12-06T18:15:00+07:00"
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories: ["Systems Engineering", "Cloud Architecture", "Developer Tools", "Security"]
 tags: ["Rex", "Go", "WebAssembly", "xterm.js", "SSH", "WireGuard", "Kubernetes", "Zero-Trust", "Open Source"]
 faq:
@@ -38,7 +38,7 @@ Rex speaks three WebSocket subprotocols over its control and data endpoints:
 Instead of running an HTTP daemon on every target host or opening SSH tunnels manually, `internal/rexconn/transport.go` unifies three dial schemes (`ssh://`, `ssh-exec://` for local `ProxyJump` development, and `unix://`) behind one `DialFunc` interface:
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph Browser["Browser Client"]
         Term["@xterm/xterm + Bytes v1"]
     end

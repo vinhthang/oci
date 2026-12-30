@@ -4,9 +4,10 @@ description: Architecting a 24/7 PR review server on ARM64 K3s with Cordis IoC, 
 summary: From local CLI plugin to a multi-round PR review control plane using Cordis IoC, DeepSeek + Gemini quorums, and a warm-standby supervisor.
 author: Thang Hoang
 date: '2026-11-20T21:00:00+07:00'
+lastmod: '2026-12-30T19:15:00+07:00'
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories:
 - AI Engineering
 - Code Review
@@ -99,7 +100,7 @@ At the heart of `v1.0` sits **`AgySupervisorService`** (`AGY_MODE=supervisor`):
   │                 AgySupervisorService                         │
   │                                                              │
   │  Active Worker (stream-json NDJSON stdin/stdout)             │
-  │    └─ agy --model gemini-3.8-flash-medium                    │
+  │    └─ agy --model gemini-helium-medium                       │
   │           --input-format stream-json                         │
   │           --output-format stream-json                        │
   │           --sandbox --mode plan --disable-slash-commands     │
@@ -171,7 +172,7 @@ review.vinhthang.dev {
 
 Two hardening fixes from `ADR-0052` and `ADR-0059` closed subtle privilege-escalation paths:
 1. **Closing Internal `X-Auth-Request-Email` Spoofing**: Anyone on the internal cluster or WireGuard mesh hitting NodePort `30015` directly could theoretically inject `X-Auth-Request-Email`. In `v1.0`, Caddy globally strips `X-Proxy-Auth-Secret` on all public routes (`(strip_auth_headers)`) and injects `{$PROXY_AUTH_SECRET}` only inside the `sso_auth` block. In `NODE_ENV=production`, `review-server` rejects any `X-Auth-Request-Email` without a constant-time matching `X-Proxy-Auth-Secret` with HTTP `401`.
-2. **Non-Root `UID 1000:1000` Pod Security**: Early deployments ran as `root` against host `opc` (`1000:1000`) `.gemini` and `.config` mounts. The `v1.0` Helm Deployment enforces `runAsNonRoot: true`, `runAsUser: 1000`, `runAsGroup: 1000`, `fsGroup: 1000`, and mounts credentials cleanly into `/home/node/.gemini` and `/home/node/.config`.
+2. **Non-Root `UID 1000:1000` & Read-Only `agy` Isolation (`ADR-0059`, `ADR-0069`, `ADR-0071`)**: Early deployments ran as `root` against read-write host `.gemini` and `.config` mounts. The hardened Helm Deployment enforces `runAsNonRoot: true` (`1000:1000`), mounts `host-agy` (`/usr/local/bin/agy`) and `host-gemini` (`/home/node/.gemini`) **`readOnly: true`**, removes the unused `/home/opc/.config` host mount completely, isolates per-worker ephemeral `HOME` directories inside a bounded `1Gi` `emptyDir` at `/tmp` (`reviewServer.tmpSizeLimit`), and runs on `agy v1.6.0`'s `gemini-helium-medium` model slug.
 3. **Retained Secret Hygiene (`ADR-0052`)**: Because our GitOps webhook runs `helm upgrade --install fleet ./charts/vinhthang-fleet` without `--set` flags, `values.yaml` sets `createSecret: false`, `createProxySecret: false`, and `createForgejoSecret: false`—rendering zero `Secret` manifests in default Helm templates while retaining live cluster secrets via `"helm.sh/resource-policy": "keep"`.
 
 Combined with an off-machine mirror to our private Forgejo instance (`git.vinhthang.dev`), `review.vinhthang.dev` has grown from a local CLI experiment into a resilient, zero-trust, multi-agent code and specification governance engine running inside 1 GiB of RAM.

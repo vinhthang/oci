@@ -39,8 +39,8 @@ $$ \text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right
 
 In an autoregressive Large Language Model:
 
-1. **The Softmax Denominator Expands:** As sequence length $N$ grows from 2,000 to 150,000 tokens, the softmax normalization sum spans tens of thousands of keys ($K$).
-2. **Weight Dispersion:** The probability mass assigned to critical initial tokens (the system prompt and safety rules defined at $t_0$) naturally diffuses across hundreds of noisy historical tokens (build logs, error traces, chit-chat).
+1. **The Softmax Denominator Expands:** As sequence length \(N\) grows from 2,000 to 150,000 tokens, the softmax normalization sum spans tens of thousands of keys (\(K\)).
+2. **Weight Dispersion:** The probability mass assigned to critical initial tokens (the system prompt and safety rules defined at \(t_0\)) naturally diffuses across hundreds of noisy historical tokens (build logs, error traces, chit-chat).
 3. **Positional Bias & Recency Dominance:** Transformers exhibit well-documented positional decay. Attention heads strongly prioritize tokens in the immediate vicinity of the query.
 4. **The Muscle Memory Fallback:** When the attention score for a specific negative constraint (e.g., *"NEVER execute raw shell commands without rtk"*) falls below the activation threshold, the model defaults to its dense pre-training prior: raw standard bash, ad-hoc file overwrites, and generic code generation.
 

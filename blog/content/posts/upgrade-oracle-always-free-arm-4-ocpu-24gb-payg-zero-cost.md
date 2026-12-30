@@ -35,7 +35,7 @@ Upgrading your tenancy to **Pay-As-You-Go (`PAYG`)** gives you access to paid ca
 PAYG lets you provision resources beyond the free allowances. **Set root quotas before resizing** so OCI rejects requests above your configured limits for A1 compute and block storage.
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["Upgrade Tenancy to PAYG"] --> B["1. Lock Root Compartment Quotas<br/>(4 OCPU / 24 GB / 200 GB)"]
     B --> C["2. Resize In-Place<br/>(2 OCPU / 12 GB -> 4 OCPU / 24 GB)"]
     C --> D["3. Expand Boot Disk Online<br/>(47 GB -> 100 GB, Zero Reboot)"]

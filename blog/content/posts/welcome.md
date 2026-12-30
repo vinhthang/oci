@@ -20,7 +20,7 @@ Welcome to my personal tech blog!
 
 This blog is built using **[Hugo](https://gohugo.io/)** with the **[PaperMod](https://github.com/adityatelange/hugo-PaperMod)** theme, served directly by **Caddy** with automatic Let's Encrypt SSL.
 
-### 🌐 What is running on this server:
+## 🌐 What is running on this server:
 
 1. **AdGuard Home**: Dual-stack network-wide ad & malware blocking (IPv4, IPv6, DoT).
 2. **VietCalendar**: High-performance Rust Lunar Calendar REST API & MCP Server.

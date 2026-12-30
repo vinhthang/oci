@@ -6,7 +6,7 @@ author: Thang Hoang
 date: 2026-08-24 19:14:00+07:00
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories:
 - Networking & Performance
 - Cloud Infrastructure

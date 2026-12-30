@@ -4,9 +4,10 @@ description: "How we deployed Stalwart v1.3.1, SnappyMail, amd10 HAProxy PROXY-v
 summary: "Running full *@vinhthang.dev inbound MX, IMAPS, JMAP, CalDAV/CardDAV, and SSO Webmail in ~160 MiB RAM on arm10 behind a 1 GB amd10 edge gateway—plus the real ACME, JMAP, and OCI bugs we hit."
 author: "Thang Hoang"
 date: "2026-12-18T18:45:00+07:00"
+lastmod: "2026-12-30T19:15:00+07:00"
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories: ["Cloud Architecture", "DevOps", "Security", "Self-Hosting"]
 tags: ["Stalwart", "Email", "Kubernetes", "K3s", "HAProxy", "Caddy", "Resend", "SnappyMail", "Oracle Cloud", "Always Free"]
 faq:
@@ -35,7 +36,7 @@ In **`ADR-0068`**, we solved all three cleanly—running a full `*@vinhthang.dev
 Instead of fighting OCI port-25 blocks or cramming a mail server onto a 1 GB edge VM, we separated **L4/L7 ingress**, **mail storage/protocols**, and **outbound IP reputation**:
 
 ```mermaid
-flowchart LR
+flowchart TD
     Internet["Internet MTAs & Mail Clients"]
     Browser["User Browser (Google SSO)"]
     Resend["Resend Smarthost (smtp.resend.com:465)"]
@@ -70,7 +71,7 @@ flowchart LR
 
 ### Why These Four Choices Fit Together
 
-* **Stalwart Mail Server (`v1.3.1`, Rust, `linux/arm64`)**: One statically-linked binary gives us SMTP (`25/465/587`), IMAPS (`993`), JMAP, CalDAV/CardDAV, ManageSieve (`4190`), built-in spam filtering, DKIM/DMARC/ARC signing, and a Leptos WebAdmin UI in ~120 MiB RAM. We chose embedded **RocksDB + filesystem blobs** on `/opt/stalwart` (backed up nightly by `CronJob/nightly-fleet-backup`) so mail delivery stays up even if PostgreSQL 18 restarts during heavy `pgvector` indexing.
+* **Stalwart Mail Server (`v1.3.1`, Rust, `linux/arm64`)**: One statically-linked binary gives us SMTP (`25/465/587`), IMAPS (`993`), JMAP, CalDAV/CardDAV, ManageSieve (`4190`), built-in spam filtering, DKIM/DMARC/ARC signing, and a Leptos WebAdmin UI in ~120 MiB RAM. We chose embedded **RocksDB + filesystem blobs** on `/opt/stalwart`—backed up nightly by `CronJob/nightly-fleet-backup` into our **3-2-1 off-box DR pipeline** (`ADR-0070`: `arm10` primary → `amd11` NFSv4.2 7-day hot retention → OCI Always Free Object Storage 14-day retention via write-only PAR, excluding regenerable `stalwart/logs`)—so mail delivery stays up even if PostgreSQL 18 restarts during heavy `pgvector` indexing.
 * **HAProxy (`3.0.5`) on `amd10` with `PROXY Protocol v2`**: Stock Caddy only proxies HTTP/HTTPS (Layer 7). HAProxy sits beside Caddy on `amd10` (`maxconn 512`, `<10 MiB` RSS) and forwards TCP `25`, `465`, `587`, and `993` to `Service/stalwart-mail-ingress` (`externalTrafficPolicy: Local`, NodePorts `30020–30023`) with **`send-proxy-v2 check check-send-proxy`**. Stalwart trusts `overrideProxyTrustedNetworks = {"10.0.0.235/32": true}` *exclusively* on those 4 mail listeners, so it sees every remote MTA's real IP for SPF/DNSBL checks while terminating TLS natively on `arm10`.
 * **Resend (`ap-northeast-1`) as Outbound Smarthost (`$0/month`)**: Resend's free tier gives 3,000 emails/month over implicit TLS port `465` (`smtp.resend.com`), completely bypassing OCI's outbound port-`25` restriction. Crucially, Resend places its bounce `MX` and SPF record on **`send.vinhthang.dev`**—leaving root `vinhthang.dev` free for `MX 10 mail.vinhthang.dev`.
 * **SnappyMail (`v3.3.1`) behind Google SSO**: Gives us a snappy ~40 MiB browser webmail UI at `webmail.vinhthang.dev` protected by our central `(sso_auth)` forward-auth portal (`auth.vinhthang.dev`), using `hostAliases` (`10.0.0.235 → mail.vinhthang.dev`, the same zero-hairpin VCN pattern from `ADR-0067`) for strict Let's Encrypt TLS verification on `IMAPS :993` and `SMTPS :465`.

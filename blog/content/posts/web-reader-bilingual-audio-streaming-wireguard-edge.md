@@ -4,9 +4,10 @@ description: Serving 2.5 GB of multi-character audiobook streams from a 1 GB GCP
 summary: Decoupling a Next.js bilingual reader and 2.5 GB audio corpus onto GCP e2-micro over WireGuard with unbuffered Caddy byte-range proxying.
 author: Thang Hoang
 date: '2026-10-25T20:00:00+07:00'
+lastmod: '2026-12-30T19:15:00+07:00'
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories:
 - Cloud Architecture
 - Multi-Cloud
@@ -58,7 +59,7 @@ The solution in **ADR-0044** was clean decoupling: deploy `web-reader` directly 
 
 ## 2. Cross-Cloud Dual-Edge WireGuard Topology
 
-Even though `web-reader.service` runs physically on `gce10` in Iowa (`136.111.37.17`), our primary Cloudflare origin and TLS edge gateway for `*.vinhthang.dev` is **`amd10` in Tokyo (`152.70.101.162`)**—with `gce10` acting as a synchronized US edge mirror.
+Even though `web-reader.service` runs physically on `gce10` in Iowa (reserved Standard Tier static IP `35.209.149.46` per `ADR-0062`), our primary Cloudflare origin and TLS edge gateway for `*.vinhthang.dev` is **`amd10` in Tokyo (`152.70.101.162`)**—with `gce10` acting as a synchronized US edge mirror.
 
 Instead of opening port `3000` to the public internet on `gce10`, both edge gateways route to `web-reader` through the exact same private WireGuard overlay address: **`10.10.0.4:3000`**.
 
@@ -73,7 +74,7 @@ Instead of opening port `3000` to the public internet on `gce10`, both edge gate
   ┌───────────────────────┐            ┌───────────────────────┐
   │  amd10 (OCI Tokyo)    │            │  gce10 (GCP Iowa)     │
   │  Caddy Edge Gateway   │            │  Caddy Edge Gateway   │
-  │  152.70.101.162       │            │  136.111.37.17        │
+  │  152.70.101.162       │            │  35.209.149.46        │
   └──────────┬────────────┘            └──────────┬────────────┘
              │                                    │
    WireGuard wg0 (10.10.0.0/24)         Local Loopback / wg0
@@ -158,7 +159,7 @@ On `gce10`, port `3000` is completely unreachable from the public NIC (`eth0` / 
 -A INPUT -i lo  -p tcp --dport 3000 -j ACCEPT
 ```
 
-Bypassing Cloudflare and hitting `http://136.111.37.17:3000` directly from the internet times out at the kernel packet filter—every request must enter over TLS on `:443` through Caddy.
+Bypassing Cloudflare and hitting `http://35.209.149.46:3000` directly from the internet is blocked at the GCP VPC firewall and kernel packet filter—every request must enter over TLS on `:443` through Caddy.
 
 ### Layer 3: Dual-Edge Hot Reload via Caddy Admin API
 Whenever `caddy/Caddyfile` changes, `scripts/gitops-sync.sh` pushes and validates the configuration on both `amd10` and `gce10` and reloads Caddy cleanly through its local IPv4 Admin API (`http://127.0.0.1:2019/load`)—avoiding `localhost` (`::1`) metrics collisions while dropping zero active audio streams.
@@ -171,7 +172,7 @@ Running a public audio streaming platform inside a `$0/month` multi-cloud setup 
 
 * **GCP Always Free egress**: `gce10` (`us-central1`) carries a **200 GB/month** free standard egress allowance (with China/Australia excluded from free tier). Serving 52 compressed dramatic audio chapters for personal and niche literary readership fits comfortably within that ceiling, while Cloudflare caches static Next.js JS/CSS chunks at the edge.
 * **OCI Always Free egress**: Routing global traffic through `amd10` leverages OCI's generous **10 TB/month** outbound allowance, though cross-region `amd10` → `gce10` WireGuard traffic still consumes `gce10` egress bytes when pulling uncached audio ranges.
-* **Zero K8s blast radius**: Because `web-reader` runs as a standalone `systemd` service isolated on `gce10`, an unexpected burst of audiobook downloads can never exhaust RAM or disk IOPS on `arm10`'s PostgreSQL 18 or K3s control plane.
+* **Zero K8s blast radius & `gce10` storage hygiene (`ADR-0071`)**: Because `web-reader` runs as a standalone `systemd` service isolated on `gce10`, an unexpected burst of audiobook downloads can never exhaust RAM or disk IOPS on `arm10`'s PostgreSQL 18 or K3s control plane. On the `30 GB` `gce10` disk itself, a December 2026 hygiene pass (`ADR-0071`) replaced the redundant `2.0 GiB` `.next/standalone/data` Next.js build copy with a relative symlink (`../../data`), pruned `.next/cache/webpack`, capped `journald` at `32M`, and pinned companion root Podman units by `@sha256` digest—reclaiming over `2.3 GiB`.
 
 By pairing bare-metal `systemd` simplicity with an in-kernel WireGuard mesh and unbuffered `flush_interval -1` Caddy streaming, `reader.vinhthang.dev` delivers instant bilingual reading and crisp audio scrubbing—without adding a single dollar to the monthly cloud bill.
 

@@ -417,3 +417,32 @@ def test_all_blog_posts_connected_graph_and_faq_coverage() -> None:
     assert not no_outbound, f"Posts missing outbound internal /posts/ links: {no_outbound}"
     assert not no_inbound, f"Orphan posts with 0 inbound internal /posts/ links: {no_inbound}"
     assert faq_count >= 10, f"Expected >= 10 posts with FAQPage frontmatter, found {faq_count}"
+
+
+def test_blog_reading_ux_guardrails() -> None:
+    config_text = (BLOG_DIR / "hugo.toml").read_text(encoding="utf-8")
+    assert "tocopen = false" in config_text, "hugo.toml must keep TOC collapsed by default"
+
+    head_text = (LAYOUTS_DIR / "_partials" / "extend_head.html").read_text(encoding="utf-8")
+    assert "left:'$'" not in head_text, "KaTeX auto-render must not bind single-$ delimiter"
+    assert ".post-content table" in head_text and "overflow-x: auto" in head_text
+    assert ".mermaid-lightbox" in head_text
+    assert ".reading-progress-bar" in head_text
+
+    post_text = (LAYOUTS_DIR / "_partials" / "extend_post_content.html").read_text(encoding="utf-8")
+    assert "mermaid-lightbox" in post_text and "reading-progress-bar" in post_text
+
+    issues: list[str] = []
+    for post in sorted(POSTS_DIR.glob("*.md")):
+        fm, body = _read_frontmatter(post)
+        if fm.get("TocOpen") is True or fm.get("tocopen") is True:
+            issues.append(f"{post.name}: TocOpen must be false so Paragraph 1 stays above the fold")
+        for block in re.findall(r"```mermaid\n(.*?)```", body, re.S):
+            if re.search(r"(?m)^\s*flowchart\s+LR\b", block):
+                issues.append(f"{post.name}: avoid wide 'flowchart LR' Mermaid diagrams; use 'flowchart TD'")
+        has_h3 = bool(re.search(r"(?m)^### ", body))
+        has_h2 = bool(re.search(r"(?m)^## ", body))
+        if has_h3 and not has_h2:
+            issues.append(f"{post.name}: uses ### headings without any ## heading")
+
+    assert not issues, "Blog reading UX issues:\n" + "\n".join(issues)

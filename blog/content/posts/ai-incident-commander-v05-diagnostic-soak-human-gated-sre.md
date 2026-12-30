@@ -4,9 +4,10 @@ description: How we fixed 9 production AI SRE bugs using a 60s diagnostic soak, 
 summary: Lessons from running an autonomous Kubernetes SRE agent for 3 months—eliminating false-positive PR churn with a 60s soak gate and human-gated merges.
 author: Thang Hoang
 date: '2026-11-23T09:30:00+07:00'
+lastmod: '2026-12-30T19:15:00+07:00'
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories:
 - Artificial Intelligence
 - DevOps
@@ -58,7 +59,7 @@ An operational audit of `ai-incident-commander` (`v0.3.0`) surfaced nine `P0`/`P
 
 In `v0.4.0`, we eliminated the concurrency, security, and isolation gaps before adding higher-level diagnostic intelligence:
 
-* **Read-Only Host Auth + Ephemeral `emptyDir` Isolation**: `Deployment/ai-incident-commander` now mounts `/home/opc/.gemini/antigravity-cli` **strictly read-only** at `/mnt/host-gemini-cli` (`AGY_HOST_AUTH_DIR=/mnt/host-gemini-cli`), while `/root/.gemini` is an ephemeral `emptyDir`. Before each `agy` invocation, the commander copies only `antigravity-oauth-token`, `installation_id`, and `settings.json`, and writes `{"mcpServers":{}}` to `/root/.gemini/config/mcp_config.json`. Combined with `--disable-slash-commands`, `AGY_MODEL=gemini-3.8-flash-medium`, and a raised `1536Mi` memory limit on `arm10`, `agy` starts fast, loads zero extraneous MCP tools, and never mutates host files as `UID 0`.
+* **Read-Only Host Auth + Bounded Ephemeral `emptyDir` Isolation**: `Deployment/ai-incident-commander` mounts `/home/opc/.gemini/antigravity-cli` **strictly read-only** at `/mnt/host-gemini-cli` (`AGY_HOST_AUTH_DIR=/mnt/host-gemini-cli`), while `/root/.gemini` is a bounded `1Gi` `emptyDir` (`ADR-0070`). Before each `agy` invocation, the commander copies only `antigravity-oauth-token`, `installation_id`, and `settings.json`, and writes `{"mcpServers":{}}` to `/root/.gemini/config/mcp_config.json`. Combined with `--disable-slash-commands`, `AGY_MODEL=gemini-helium-medium` (migrated from retired `gemini-3.8-flash-medium` after upgrading `agy` to `v1.6.0` in `ADR-0069`), and a raised `1536Mi` memory limit on `arm10`, `agy` starts fast, loads zero extraneous MCP tools, and never mutates host files as `UID 0`.
 * **Grafana Bearer Auth & Retained Secrets (`ADR-0052`)**: Grafana 11 now authenticates every webhook POST using `authorization_scheme: Bearer` backed by retained Secret `ai-commander-webhook-secret` (`"helm.sh/resource-policy": "keep"`, `createWebhookSecret: false` by default).
 * **Restart-Safe Reconciliation, Mutexes & `/healthz`**: Added workspace mutex locking around git/Fixer loops, idempotent scraper-label cleanup migrations, restart-safe debounced resolve locks, and a DB-aware HTTP `GET /healthz` probe.
 * **Pull Request CI Gates & Clean OTLP Export**: Added `pull_request: branches: [ "main" ]` to `.github/workflows/deploy.yaml` so `WaitForPRChecks` blocks merges until `helm lint`, `terraform fmt`, and `pytest` architectural fitness gates turn green, and wired `OTEL_EXPORTER_OTLP_ENDPOINT` to `otel-collector.observability.svc.cluster.local:4317` (passing bare `host:port` via `otlptracegrpc.WithEndpoint(...)` in `v0.5.0` to silence DNS resolver warnings).
@@ -93,7 +94,7 @@ Hardening `v0.4.0` stopped crashes and security leaks, but the commander still r
                      ▼
      ┌───────────────────────────────┐
      │  agy Triage (AgyQueue, cap 1) │  3-Way Verdict Gate:
-     │  gemini-3.8-flash-medium      │   ├─ VERDICT: IGNORE -> close/no-op
+     │  gemini-helium-medium         │   ├─ VERDICT: IGNORE -> close/no-op
      └───────────────┬───────────────┘   ├─ VERDICT: ESCALATE_HUMAN -> issue only
                      │                   └─ VERDICT: FIX_VIA_PR (requires HIGH conf)
                      ▼

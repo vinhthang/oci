@@ -6,7 +6,7 @@ author: Thang Hoang
 date: '2026-11-21T20:00:00+07:00'
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories:
 - AI Engineering
 - Autonomous Agents

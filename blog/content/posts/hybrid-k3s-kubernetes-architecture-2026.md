@@ -4,9 +4,10 @@ description: Unifying OCI ARM64 Ampere and AMD64 Micro nodes into a multi-archit
 summary: Architecture of a 3-node multi-architecture K3s fleet on Oracle Cloud Always Free with nodeSelectors, OAuth2-Proxy SSO, and private VCN isolation.
 author: Thang Hoang
 date: 2026-08-24 18:40:00+07:00
+lastmod: 2026-12-30 19:15:00+07:00
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories:
 - Cloud Architecture
 - DevOps
@@ -133,6 +134,17 @@ All services are publicly live under our newly registered custom domain:
 | **📁 FileBrowser** | [**`files.vinhthang.dev`**](https://files.vinhthang.dev) | Google SSO Cloud Storage |
 | **🔌 VietCalendar API** | [**`api.vinhthang.dev`**](https://api.vinhthang.dev) | Axum Rust Lunar Calendar Engine |
 | **🛡️ AdGuard Home** | [**`adguard.vinhthang.dev`**](https://adguard.vinhthang.dev) | Private DNS-over-TLS (Port 853) |
+
+---
+
+## December 2026 Fleet Hardening Update (`ADR-0069` – `ADR-0072`)
+
+Since this initial launch post, the live K3s fleet has evolved through four production hardening milestones—still at **`$0/month`**:
+
+* **Host Perimeter `firewalld` Lockdown (`ADR-0069`)**: Locked `arm10` and `amd11` public zones (stripping direct internet SSH and open ports while trusting VCN/WireGuard/K3s CIDRs) and hardened `agy-proxy` with bearer authentication and `agy v1.6.0` (`gemini-helium-medium`) models.
+* **4-Tier `$0/mo` Storage & 3-2-1 Off-Box Backups (`ADR-0070`)**: Bounded Kubelet image GC (`70%/55%`), pod logs (`5Mi × 2`), `journald`, and `emptyDir.sizeLimit`, dropped ~52k unused API-server/etcd histogram series in `vmagent`, and moved `CronJob/nightly-fleet-backup` off `arm10` onto **`amd11` NFSv4.2** (7d) + **OCI Always Free Object Storage** (14d via write-only PAR).
+* **Read-Only `agy` Isolation & `gce10` Hygiene (`ADR-0071`)**: Switched `review-server` host mounts (`agy` + `.gemini`) to `readOnly: true` with a bounded `1Gi` `/tmp` `emptyDir`, and reclaimed `>2.3 GiB` on `gce10` while pinning companion Podman services by `@sha256`.
+* **OpenViking `v0.6.0` Upgrade (`ADR-0072`)**: Upgraded our self-hosted agent context database to `ghcr.io/volcengine/openviking:v0.6.0` and retired the legacy `sitecustomize.py` async-embed monkey-patch.
 
 ---
 

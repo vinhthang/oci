@@ -4,9 +4,10 @@ description: "How we built an open-source, read-only Antigravity MCP App for liv
 summary: "Inside AGY Usage Monitor: a zero-port, zero-monkey-patch MCP App and CLI statusline using node:sqlite, loopback RPC, KV-cache TTL tracking, and deterministic /compact break-even math."
 author: "Thang Hoang"
 date: "2026-12-01T23:00:00+07:00"
+lastmod: "2026-12-30T19:15:00+07:00"
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 math: true
 categories: ["AI Engineering", "Observability", "Developer Tools", "Open Source"]
 tags: ["Antigravity", "MCP", "MCP Apps", "Observability", "TypeScript", "SQLite", "KV-Cache", "Open Source"]
@@ -27,7 +28,7 @@ If you spend hours every day orchestrating coding agents in **Google Antigravity
 
 The standard industry hack for IDE telemetry plugins is ugly: monkey-patch `app.asar`, inject `--remote-debugging-port` Electron CDP scripts, or bind a background `localhost` HTTP/CORS server and pray another process does not collide on that port.
 
-We refused to do any of that. Instead, we built [**AGY Usage Monitor**](https://github.com/vinhthang/agy-usage-monitor) (`v0.1.1`, MIT-licensed)—a **clean-room, strictly read-only telemetry plugin and native MCP App** (`ui://agy-usage-monitor/app.html`) built exclusively on `@modelcontextprotocol/ext-apps` and Node.js `>= 22.18` built-in modules (`node:sqlite`, `node:fs`, `node:test`).
+We refused to do any of that. Instead, we built [**AGY Usage Monitor**](https://github.com/vinhthang/agy-usage-monitor) (launched at `v0.1.1`, now **`v0.1.2`**, MIT-licensed)—a **clean-room, strictly read-only telemetry plugin and native MCP App** (`ui://agy-usage-monitor/app.html`) built exclusively on `@modelcontextprotocol/ext-apps` and Node.js `>= 22.18` built-in modules (`node:sqlite`, `node:fs`, `node:test`).
 
 ![AGY Usage Monitor Architecture](/images/diagrams/agy-usage-monitor-architecture.svg)
 
@@ -40,7 +41,7 @@ Most IDE extensions fail at **context hygiene**: if you register five diagnostic
 `AGY Usage Monitor` splits its MCP surface (`src/server/tool-defs.ts`) into two strict visibility tiers:
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph ModelVisible["Model-Visible Surface (1 Tool)"]
         OpenTool["open_usage_monitor<br/>visibility: model + app"]
     end

@@ -6,7 +6,7 @@ author: "Thang Hoang"
 date: "2026-12-30T18:30:00+07:00"
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories: ["Systems Engineering", "Developer Tools", "Go", "Open Source"]
 tags: ["t3-rex", "Rex", "T3 Code", "Go", "Git Worktrees", "WireGuard", "Oracle Linux", "ELF", "Open Source"]
 faq:
@@ -61,7 +61,7 @@ For `open`, once the tab is created or focused (`created_session`, `created_wind
 Because `templates/t3.json` binds `t3-rex settle` to `runOnSettle: true`, it runs **unattended** whenever a T3 thread finishes. Every guard in `Settle()` (`INV-3`, `INV-5`, `INV-6`, `INV-7`) fails closed rather than guessing:
 
 ```mermaid
-flowchart LR
+flowchart TD
     Start["t3-rex settle<br/>(--autostart=false)"] --> Main{"Linked worktree<br/>or --force?"}
     Main -->|"No"| SkipMain["Exit 0:<br/>skipped_main_checkout"]
     Main -->|"Yes"| Lock["Acquire flock:<br/>&lt;common-dir&gt;/t3-rex.lock"]

@@ -6,7 +6,7 @@ author: Thang Hoang
 date: 2026-08-31 00:43:00+07:00
 draft: false
 showToc: true
-TocOpen: true
+TocOpen: false
 categories:
 - Artificial Intelligence
 - DevOps

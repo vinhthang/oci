@@ -666,8 +666,11 @@ vietcalendarBot:
   existingSecret: "vietcalendar-bot-secrets"
   image:
     repository: ghcr.io/vinhthang/vietcalendar-bot
-    tag: sha-4d463fa
-    digest: sha256:756dadcdf22246f70b5be6672908b36bbaad626c492db65a37331dbc20e886ef
+    # Before going back to an image older than sha-aa362fd, run
+    # `vietcalendar-bot migrate undo 1` in the running pod. Without that, the
+    # old image does not start. See docs/deployment.md in its repository.
+    tag: sha-aa362fd
+    digest: sha256:33b1c71660b1c8babd9e8ec07a1c28d288e6f25e898a0eb203afd40607f89081
     pullPolicy: IfNotPresent
   resources:
     requests:

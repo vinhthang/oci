@@ -432,6 +432,17 @@ webmail.vinhthang.dev {
     }
 }
 
+# 24. VietCalendar Bot (Telegram MCP & REST Bridge)
+# No SSO: Telegram and agents cannot sign in. The bot checks a Bearer token or webhook secret itself.
+bot.vinhthang.dev {
+    import security_headers
+
+    reverse_proxy 10.0.0.216:30025 {
+        import strip_auth_headers
+        flush_interval -1
+    }
+}
+
 :2019 {
     metrics
 }

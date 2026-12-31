@@ -655,6 +655,27 @@ rexWebui:
       cpu: 250m
       memory: 96Mi
 
+vietcalendarBot:
+  enabled: false # Set to true once the retained Secret exists (ADR-0073)
+  namespace: apps
+  port: 8089
+  nodePort: 30025
+  nodeSelector: arm10
+  publicHosts: "bot.vinhthang.dev,vietcalendar-bot.apps.svc.cluster.local"
+  vietcalendarUrl: "http://vietcalendar.apps.svc.cluster.local:8087"
+  existingSecret: "vietcalendar-bot-secrets"
+  image:
+    repository: ghcr.io/vinhthang/vietcalendar-bot
+    tag: sha-4d463fa
+    digest: sha256:756dadcdf22246f70b5be6672908b36bbaad626c492db65a37331dbc20e886ef
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
 stalwart:
   enabled: true
   namespace: apps

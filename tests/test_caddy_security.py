@@ -161,6 +161,15 @@ def test_caddy_security_snippets_and_routes() -> None:
         "webmail.vinhthang.dev must reverse_proxy to 10.0.0.216:30024"
     )
 
+    # 12. bot.vinhthang.dev proxies VietCalendar Bot without SSO: Telegram and agents cannot sign in,
+    #     and the service checks a Bearer token or webhook secret itself
+    bot_block = blocks.get("bot.vinhthang.dev", "")
+    assert bot_block, "Missing bot.vinhthang.dev site block"
+    assert "import security_headers" in bot_block, "bot.vinhthang.dev must import security_headers"
+    assert "import strip_auth_headers" in bot_block, "bot.vinhthang.dev must import strip_auth_headers"
+    assert "import sso_auth" not in bot_block, "bot.vinhthang.dev must not use cookie sso_auth"
+    assert "10.0.0.216:30025" in bot_block, "bot.vinhthang.dev must reverse_proxy to 10.0.0.216:30025"
+
 
 def test_caddy_per_host_metrics_enabled() -> None:
     content = CADDYFILE_PATH.read_text(encoding="utf-8")

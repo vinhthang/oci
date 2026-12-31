@@ -1129,6 +1129,107 @@ def test_rex_webui_deployment_secret_hygiene_and_nonroot(
     assert ((matched[0].get("metadata") or {}).get("annotations") or {}).get("helm.sh/resource-policy") == "keep"
 
 
+def _httpcheck_endpoints(docs: list[dict[str, Any]]) -> list[str]:
+    config_map = next(
+        d for d in docs
+        if d.get("kind") == "ConfigMap" and (d.get("metadata") or {}).get("name") == "otel-collector-config"
+    )
+    config = yaml.safe_load(config_map["data"]["config.yaml"])
+    return [target["endpoint"] for target in config["receivers"]["httpcheck"]["targets"]]
+
+
+def test_vietcalendar_bot_disabled_by_default_until_its_secret_exists(
+    vinhthang_fleet_default_docs: list[dict[str, Any]],
+) -> None:
+    values = load_chart_values("vinhthang-fleet")["vietcalendarBot"]
+    rendered = [
+        d for d in vinhthang_fleet_default_docs
+        if (d.get("metadata") or {}).get("name") == "vietcalendar-bot"
+    ]
+    assert bool(rendered) is values["enabled"]
+    probed = "https://bot.vinhthang.dev/health" in _httpcheck_endpoints(vinhthang_fleet_default_docs)
+    assert probed is values["enabled"], "Probe bot.vinhthang.dev only while the bot is deployed"
+
+
+def test_vietcalendar_bot_deployment_secret_hygiene_and_nonroot() -> None:
+    proc = subprocess.run(
+        [
+            "helm",
+            "template",
+            "test",
+            str(CHARTS_DIR / "vinhthang-fleet"),
+            "--set", "vietcalendarBot.enabled=true",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    docs = [d for d in yaml.safe_load_all(proc.stdout) if isinstance(d, dict)]
+    named = {
+        d["kind"]: d for d in docs
+        if (d.get("metadata") or {}).get("name") == "vietcalendar-bot"
+    }
+    assert set(named) == {"Deployment", "Service"}
+    assert not [d for d in docs if d.get("kind") == "Secret"], "The chart must not render Secrets"
+
+    dep = named["Deployment"]
+    assert dep["metadata"]["namespace"] == "apps"
+    assert dep["spec"]["replicas"] == 1
+    assert dep["spec"]["strategy"]["type"] == "Recreate"
+    pod_spec = dep["spec"]["template"]["spec"]
+    assert pod_spec["nodeSelector"] == {
+        "kubernetes.io/arch": "arm64",  # The image is arm64 only
+        "kubernetes.io/hostname": "arm10",
+    }
+    assert pod_spec["automountServiceAccountToken"] is False
+    assert pod_spec["securityContext"]["runAsNonRoot"] is True
+    assert pod_spec["securityContext"]["runAsUser"] == 65532
+
+    c = pod_spec["containers"][0]
+    assert re.fullmatch(r"ghcr\.io/vinhthang/vietcalendar-bot@sha256:[0-9a-f]{64}", c["image"])
+    assert c["securityContext"] == {
+        "allowPrivilegeEscalation": False,
+        "readOnlyRootFilesystem": True,
+        "capabilities": {"drop": ["ALL"]},
+    }
+    assert [p["containerPort"] for p in c["ports"]] == [8089]
+    assert c["env"] == [
+        {"name": "PORT", "value": "8089"},
+        {"name": "PUBLIC_HOSTS", "value": "bot.vinhthang.dev,vietcalendar-bot.apps.svc.cluster.local"},
+        {"name": "VIETCALENDAR_URL", "value": "http://vietcalendar.apps.svc.cluster.local:8087"},
+    ]
+    # Credentials and chat IDs come only from the retained Secret (ADR-0052).
+    assert c["envFrom"] == [{"secretRef": {"name": "vietcalendar-bot-secrets"}}]
+    for probe in ("livenessProbe", "readinessProbe"):
+        assert c[probe]["httpGet"] == {"path": "/health", "port": "http"}
+    assert c["resources"]["limits"]["memory"]
+
+    svc = named["Service"]
+    assert svc["metadata"]["namespace"] == "apps"
+    assert svc["spec"]["type"] == "NodePort"
+    assert svc["spec"]["ports"] == [
+        {"name": "http", "protocol": "TCP", "port": 8089, "targetPort": "http", "nodePort": 30025}
+    ]
+    assert "https://bot.vinhthang.dev/health" in _httpcheck_endpoints(docs)
+
+
+def test_no_two_services_share_a_node_port() -> None:
+    proc = subprocess.run(
+        ["helm", "template", "test", str(CHARTS_DIR / "vinhthang-fleet"), "--set", "vietcalendarBot.enabled=true"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    owners: dict[int, list[str]] = {}
+    for doc in yaml.safe_load_all(proc.stdout):
+        if isinstance(doc, dict) and doc.get("kind") == "Service":
+            for port in doc["spec"].get("ports") or []:
+                if port.get("nodePort"):
+                    owners.setdefault(port["nodePort"], []).append(doc["metadata"]["name"])
+    shared = {port: names for port, names in owners.items() if len(names) > 1}
+    assert not shared, f"NodePorts used twice: {shared}"
+
+
 def test_otel_collector_internal_vcn_hostaliases_and_deduped_httpcheck(
     vinhthang_fleet_default_docs: list[dict[str, Any]],
 ) -> None:

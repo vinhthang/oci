@@ -1,0 +1,93 @@
+{{- if .Values.vietcalendarBot.enabled }}
+{{- $port := .Values.vietcalendarBot.port | default 8089 }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vietcalendar-bot
+  namespace: {{ .Values.vietcalendarBot.namespace | default "apps" }}
+  labels:
+    app: vietcalendar-bot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vietcalendar-bot
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: vietcalendar-bot
+      {{- if .Values.vietcalendarBot.rolloutTimestamp }}
+      annotations:
+        vinhthang.dev/rollout-at: {{ .Values.vietcalendarBot.rolloutTimestamp | quote }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/arch: arm64
+        kubernetes.io/hostname: {{ .Values.vietcalendarBot.nodeSelector | default .Values.global.armNodeHostname }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+      containers:
+        - name: vietcalendar-bot
+          image: "{{ .Values.vietcalendarBot.image.repository }}{{- if .Values.vietcalendarBot.image.digest }}@{{ .Values.vietcalendarBot.image.digest }}{{- else }}:{{ .Values.vietcalendarBot.image.tag }}{{- end }}"
+          imagePullPolicy: {{ .Values.vietcalendarBot.image.pullPolicy | default "IfNotPresent" }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - containerPort: {{ $port }}
+              name: http
+          env:
+            - name: PORT
+              value: {{ $port | quote }}
+            - name: PUBLIC_HOSTS
+              value: {{ .Values.vietcalendarBot.publicHosts | quote }}
+            - name: VIETCALENDAR_URL
+              value: {{ .Values.vietcalendarBot.vietcalendarUrl | quote }}
+          # DATABASE_URL and MCP_AUTH_TOKEN are required; without TELEGRAM_BOT_TOKEN the bot runs in dry_run mode.
+          envFrom:
+            - secretRef:
+                name: {{ .Values.vietcalendarBot.existingSecret | default "vietcalendar-bot-secrets" }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.vietcalendarBot.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vietcalendar-bot
+  namespace: {{ .Values.vietcalendarBot.namespace | default "apps" }}
+  labels:
+    app: vietcalendar-bot
+spec:
+  type: NodePort
+  selector:
+    app: vietcalendar-bot
+  ports:
+    - name: http
+      protocol: TCP
+      port: {{ $port }}
+      targetPort: http
+      nodePort: {{ .Values.vietcalendarBot.nodePort | default 30025 }}
+{{- end }}

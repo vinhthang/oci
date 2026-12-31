@@ -26,6 +26,9 @@
   (dict "host" "mail.vinhthang.dev" "path" "/healthz/live")
   (dict "host" "webmail.vinhthang.dev" "path" "")
 -}}
+{{- if .Values.vietcalendarBot.enabled -}}
+{{- $vcnTargets = append $vcnTargets (dict "host" "bot.vinhthang.dev" "path" "/health") -}}
+{{- end -}}
 {{- $targetEntries := list -}}
 {{- range $vcnTargets -}}
 {{- $targetEntries = append $targetEntries (printf "      - endpoint: \"https://%s%s\"\n        method: GET\n        timeout: %s" .host .path $timeout) -}}

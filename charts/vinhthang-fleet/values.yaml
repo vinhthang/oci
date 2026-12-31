@@ -557,7 +557,7 @@ openviking:
   image:
     pullPolicy: IfNotPresent
     repository: ghcr.io/volcengine/openviking
-    tag: v0.4.21
+    tag: v0.6.0
   nodeHostname: arm10
   nodePort: 30013
   embeddingModel: gemini-embedding-2

@@ -9,7 +9,7 @@ AI agents require structured, persistent memory and context retrieval across ses
 ## Decision
 We deploy `OpenViking` into a dedicated `openviking` namespace scheduled on the `arm10` master node (10 GB RAM).
 - **Packaging & Manifests**: Codified within the Master Umbrella Helm Chart (`charts/vinhthang-fleet/templates/openviking.yaml`) and configured declaratively via `charts/vinhthang-fleet/values.yaml`.
-- **Image**: Pinned to official release `ghcr.io/volcengine/openviking:latest` (or exact release tag `v0.4.21`).
+- **Image**: Originally pinned to `ghcr.io/volcengine/openviking:v0.4.21` (upgraded to `v0.6.0` in [ADR-0072](0072-upgrade-openviking-v060-and-retire-embed-async-patch.md)).
 - **Port Allocation**: ContainerPort `1933`, Service Port `1933`, NodePort `30013` (avoiding generic port `8080`).
 - **Persistence**: Dedicated 5Gi `PersistentVolumeClaim` (`openviking-data-pvc`) utilizing `storageClassName: local-storage` bound to `/opt/openviking/data` on `arm10` with single replica and `strategy: Recreate`.
 - **Model Engine**: Backed by Google Gemini (`gemini-embedding-2` for dense embeddings and Gemini for semantic extraction) configured via `ov.conf`.

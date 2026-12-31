@@ -656,7 +656,7 @@ rexWebui:
       memory: 96Mi
 
 vietcalendarBot:
-  enabled: false # Set to true once the retained Secret exists (ADR-0073)
+  enabled: true # Needs the retained Secret (ADR-0073)
   namespace: apps
   port: 8089
   nodePort: 30025

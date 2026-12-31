@@ -20,7 +20,7 @@ Telegram's webhook calls and remote agents cannot complete a Google sign-in, so 
    | `TELEGRAM_WEBHOOK_SECRET` | With the webhook | Checked on every Telegram update |
    | `TELEGRAM_ALLOWED_CHAT_IDS`, `TELEGRAM_CHAT_ID` | No | Allowed chats and the default chat. Kept here because this repository is public |
 
-3. **Ship it disabled** (`vietcalendarBot.enabled: false`). A push to `main` deploys the fleet at once, and a pod without its Secret would stay in `CreateContainerConfigError`. The public health probe in `otel-collector` follows the same switch.
+3. **Ship it disabled** (`vietcalendarBot.enabled: false`). A push to `main` deploys the fleet at once, and a pod without its Secret would stay in `CreateContainerConfigError`. The public health probe in `otel-collector` follows the same switch. It was enabled on 2026-12-31, after the Secret was created.
 4. **Expose `bot.vinhthang.dev` without SSO** in `caddy/Caddyfile`. The service itself checks the Bearer token on `/mcp` and `/api/v1/*` and the webhook secret on `/telegram/webhook`, and rejects `/mcp` requests for hosts that are not in `PUBLIC_HOSTS`.
 
 ## Enabling it

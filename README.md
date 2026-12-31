@@ -88,7 +88,7 @@ graph TD
 | **Rex WebUI** | [`rex.vinhthang.dev`](https://rex.vinhthang.dev) | Google SSO + `X-Proxy-Auth-Secret` | `30018` (`:8767`) | `arm10` |
 | **Stalwart Mail & DAV** | [`mail.vinhthang.dev`](https://mail.vinhthang.dev) | Google SSO `/admin` + public ACME/JMAP/DAV + HAProxy `PROXY-v2` L4 (`25/465/587/993`) ([Setup Guide](docs/mail-server-setup.md)) | `30019` (`:8090`), `30020–30023` | `arm10` |
 | **SnappyMail Webmail** | [`webmail.vinhthang.dev`](https://webmail.vinhthang.dev) | Google SSO (`sso_auth`) + mailbox IMAP/SMTP | `30024` (`:8888`) | `arm10` |
-| **VietCalendar Bot** | [`bot.vinhthang.dev`](https://bot.vinhthang.dev/health) | Bearer token (MCP + REST) + Telegram webhook secret; disabled until its Secret exists ([ADR-0073](docs/adr/0073-deploy-vietcalendar-bot-telegram-mcp-bridge.md)) | `30025` (`:8089`) | `arm10` |
+| **VietCalendar Bot** | [`bot.vinhthang.dev`](https://bot.vinhthang.dev/health) | Bearer token (MCP + REST) + Telegram webhook secret ([ADR-0073](docs/adr/0073-deploy-vietcalendar-bot-telegram-mcp-bridge.md)) | `30025` (`:8089`) | `arm10` |
 | **Hugo Tech Blog** | [`vinhthang.dev`](https://vinhthang.dev) | Public dual-edge static CDN | Caddy file server | `amd10` / `gce10` |
 | **AdGuard Home** | [`adguard.vinhthang.dev`](https://adguard.vinhthang.dev) | Google SSO dashboard + DoH/DoT (`:853`) | `127.0.0.1:3000` | `amd10` |
 | **Web Reader** | [`reader.vinhthang.dev`](https://reader.vinhthang.dev) | Public edge proxy over WireGuard | `10.10.0.4:3000` | Standalone |

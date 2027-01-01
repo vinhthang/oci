@@ -1078,7 +1078,7 @@ def test_collab_mcp_sets_admin_emails_for_sso(
     ]
     assert len(deps) == 1, "Expected Deployment/collab-mcp"
     container = deps[0]["spec"]["template"]["spec"]["containers"][0]
-    assert container.get("image") == "ghcr.io/vinhthang/collab-mcp:v0.12.0"
+    assert container.get("image") == "ghcr.io/vinhthang/collab-mcp:v0.13.0"
 
     env_map = {e.get("name"): e for e in (container.get("env") or [])}
     assert (env_map.get("TRUST_ADMIN_SSO_HEADER") or {}).get("value") == "true"

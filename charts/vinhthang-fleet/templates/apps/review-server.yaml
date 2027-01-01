@@ -186,6 +186,8 @@ spec:
               value: {{ .Values.reviewServer.agyMaxTurnDurationMs | default "420000" | quote }}
             - name: AGY_STARTUP_TIMEOUT_MS
               value: {{ .Values.reviewServer.agyStartupTimeoutMs | default "180000" | quote }}
+            - name: ALLOW_TRANSLATE_AGY
+              value: {{ .Values.reviewServer.allowTranslateAgy | default "false" | quote }}
           volumeMounts:
             - name: host-agy
               mountPath: /usr/local/bin/agy

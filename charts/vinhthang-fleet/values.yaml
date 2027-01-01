@@ -387,6 +387,9 @@ reviewServer:
   agyTurnTimeoutMs: "300000"
   agyMaxTurnDurationMs: "420000"
   agyStartupTimeoutMs: "180000"
+  # ADR-0059 quota guard. collab-mcp always requests engine=gemini and no DEEPSEEK_API_KEY is provisioned,
+  # so "false" returns 403 for every ch01 seed and starved-chapter fallback. Translation spends arm10 agy quota.
+  allowTranslateAgy: "true"
   image:
     repository: ghcr.io/vinhthang/review-server
     tag: v1.0.1

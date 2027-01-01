@@ -736,7 +736,7 @@ def test_review_server_v100_hardening_and_forgejo_integration(
     assert sec_ctx.get("runAsGroup") == 1000
 
     container = pod_spec["containers"][0]
-    assert container.get("image") == "ghcr.io/vinhthang/review-server:v1.0.1"
+    assert container.get("image") == "ghcr.io/vinhthang/review-server:v1.0.2"
 
     mounts = {m.get("name"): m for m in (container.get("volumeMounts") or [])}
     assert mounts.get("host-agy", {}).get("mountPath") == "/usr/local/bin/agy"

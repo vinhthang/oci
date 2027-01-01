@@ -392,7 +392,8 @@ reviewServer:
   allowTranslateAgy: "true"
   image:
     repository: ghcr.io/vinhthang/review-server
-    tag: v1.0.1
+    # v1.0.2: glossary proposals use collab-mcp's {source, target} schema. Built and imported on arm10, not in GHCR.
+    tag: v1.0.2
     pullPolicy: IfNotPresent
   resources:
     requests:

@@ -6,6 +6,9 @@ import hashlib
 import hmac
 import importlib.util
 import json
+import queue
+import shutil
+import subprocess
 import threading
 import urllib.error
 import urllib.request
@@ -389,7 +392,7 @@ def test_compute_service_override_and_gitops_reconciliation() -> None:
     ]
 
 
-def test_run_reconcile_job_executes_git_helm_and_edge_sync(tmp_path: Path) -> None:
+def test_run_reconcile_jobs_executes_git_helm_and_edge_sync(tmp_path: Path) -> None:
     mod = _load_receiver()
     clone_dir = tmp_path / "repo"
     state_path = tmp_path / "state.json"
@@ -411,14 +414,16 @@ def test_run_reconcile_job_executes_git_helm_and_edge_sync(tmp_path: Path) -> No
             )
         return _FakeProc(0)
 
-    state = mod.run_reconcile_job(
-        {
-            "kind": "image_rollout",
-            "source": "deploy_api",
-            "service": "collab-mcp",
-            "tag": "v0.5.9",
-            "digest": "",
-        },
+    state = mod.run_reconcile_jobs(
+        [
+            {
+                "kind": "image_rollout",
+                "source": "deploy_api",
+                "service": "collab-mcp",
+                "tag": "v0.5.9",
+                "digest": "",
+            }
+        ],
         state_path=state_path,
         repo_url="https://github.com/vinhthang/oci.git",
         clone_dir=clone_dir,
@@ -439,8 +444,8 @@ def test_run_reconcile_job_executes_git_helm_and_edge_sync(tmp_path: Path) -> No
 
     # gitops_sync runs edge sync curl as 3rd command
     commands.clear()
-    mod.run_reconcile_job(
-        {"kind": "gitops_sync"},
+    mod.run_reconcile_jobs(
+        [{"kind": "gitops_sync"}],
         state_path=state_path,
         repo_url="https://github.com/vinhthang/oci.git",
         clone_dir=clone_dir,
@@ -464,8 +469,8 @@ def test_run_reconcile_job_executes_git_helm_and_edge_sync(tmp_path: Path) -> No
         return _FakeProc(0)
 
     with pytest.raises(RuntimeError, match="helm"):
-        mod.run_reconcile_job(
-            {"kind": "gitops_sync"},
+        mod.run_reconcile_jobs(
+            [{"kind": "gitops_sync"}],
             state_path=state_path,
             repo_url="https://github.com/vinhthang/oci.git",
             clone_dir=clone_dir,
@@ -473,6 +478,191 @@ def test_run_reconcile_job_executes_git_helm_and_edge_sync(tmp_path: Path) -> No
             run_cmd=failing_run,
             now_fn=lambda: "2026-11-23T04:15:00Z",
         )
+
+
+class _FakeCommands:
+    """Stand-in for git, helm, and curl; `helm_stderr` scripts one failure per upgrade, then success."""
+
+    def __init__(self, helm_stderr: list[str] | None = None) -> None:
+        self.calls: list[list[str]] = []
+        self._helm_stderr = list(helm_stderr or [])
+
+    def count(self, program: str) -> int:
+        return sum(1 for cmd in self.calls if cmd[0] == program)
+
+    def __call__(self, cmd: list[str]) -> subprocess.CompletedProcess[str]:
+        self.calls.append(cmd)
+        if cmd[0] == "git":
+            chart_dir = Path(cmd[-1]) / "charts" / "vinhthang-fleet"
+            chart_dir.mkdir(parents=True)
+            shutil.copy(VALUES_PATH, chart_dir / "values.yaml")
+        if cmd[0] == "helm" and self._helm_stderr:
+            return subprocess.CompletedProcess(cmd, 1, "", self._helm_stderr.pop(0))
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+
+RELEASE_EXISTS = "Error: UPGRADE FAILED: release: already exists"
+RELEASE_PENDING = (
+    "Error: UPGRADE FAILED: another operation (install/upgrade/rollback) is in progress"
+)
+
+
+def test_helm_conflict_with_another_writer_is_retried_until_it_clears(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mod = _load_receiver()
+    sleeps: list[float] = []
+    monkeypatch.setattr("time.sleep", sleeps.append)
+    commands = _FakeCommands([RELEASE_EXISTS, RELEASE_PENDING])
+    state_path = tmp_path / "state.json"
+
+    mod.run_reconcile_jobs(
+        [{"kind": "gitops_sync"}],
+        state_path=state_path,
+        repo_url="https://github.com/vinhthang/oci.git",
+        clone_dir=tmp_path / "repo",
+        edge_sync_url="http://10.0.0.235:8999/",
+        run_cmd=commands,
+    )
+
+    assert [cmd[0] for cmd in commands.calls] == ["git", "helm", "helm", "helm", "curl"]
+    assert len(sleeps) == 2 and all(s > 0 for s in sleeps)
+    assert state_path.is_file()
+
+
+@pytest.mark.parametrize(
+    ("stderr", "expected_attempts"),
+    [(RELEASE_EXISTS, 6), (RELEASE_PENDING, 6), ("Error: UPGRADE FAILED: field is immutable", 1)],
+)
+def test_helm_failure_still_raises_after_bounded_attempts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stderr: str, expected_attempts: int
+) -> None:
+    mod = _load_receiver()
+    sleeps: list[float] = []
+    monkeypatch.setattr("time.sleep", sleeps.append)
+    commands = _FakeCommands([stderr] * 20)
+    state_path = tmp_path / "state.json"
+
+    with pytest.raises(RuntimeError, match="helm upgrade failed") as exc:
+        mod.run_reconcile_jobs(
+            [{"kind": "gitops_sync"}],
+            state_path=state_path,
+            repo_url="https://github.com/vinhthang/oci.git",
+            clone_dir=tmp_path / "repo",
+            edge_sync_url="http://10.0.0.235:8999/",
+            run_cmd=commands,
+        )
+
+    assert stderr in str(exc.value)
+    assert commands.count("helm") == expected_attempts
+    assert len(sleeps) == expected_attempts - 1
+    assert commands.count("curl") == 0
+    assert not state_path.exists()
+
+
+def _rollout(service: str, tag: str, digest_char: str = "") -> dict[str, Any]:
+    return {
+        "kind": "image_rollout",
+        "source": "github_package",
+        "service": service,
+        "tag": tag,
+        "digest": f"sha256:{digest_char * 64}" if digest_char else "",
+    }
+
+
+def _run_worker(
+    mod: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    runner: Any,
+    job_queue: queue.Queue[dict[str, Any]],
+) -> dict[str, Any]:
+    exits: list[int] = []
+    monkeypatch.setattr(mod, "_default_run_cmd", runner)
+    monkeypatch.setattr(mod.os, "_exit", exits.append)
+    state_path = tmp_path / "state.json"
+    threading.Thread(
+        target=mod._worker_loop,
+        args=(job_queue,),
+        kwargs={
+            "state_path": state_path,
+            "repo_url": "https://github.com/vinhthang/oci.git",
+            "clone_dir": tmp_path / "repo",
+            "edge_sync_url": "http://10.0.0.235:8999/",
+        },
+        daemon=True,
+    ).start()
+    job_queue.join()
+    assert exits == []
+    return json.loads(state_path.read_text(encoding="utf-8"))["overrides"]
+
+
+def test_worker_collapses_image_publish_burst_queued_behind_a_running_upgrade(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One vietcalendar publish on 2027-01-01 sent these 10 events and caused 10 upgrades."""
+    burst = [
+        _rollout("vietcalendar", "", "2"),
+        _rollout("vietcalendar", "", "4"),
+        _rollout("vietcalendar", "", "2"),
+        _rollout("vietcalendar", "", "4"),
+        *[_rollout("vietcalendar", tag, "0") for tag in ("master", "latest", "sha-1c48ccc") for _ in "ab"],
+    ]
+    job_queue: queue.Queue[dict[str, Any]] = queue.Queue()
+    job_queue.put(burst[0])
+    commands = _FakeCommands()
+
+    def runner(cmd: list[str]) -> subprocess.CompletedProcess[str]:
+        if cmd[0] == "helm" and commands.count("helm") == 0:
+            for job in burst[1:]:
+                job_queue.put(job)
+        return commands(cmd)
+
+    overrides = _run_worker(_load_receiver(), tmp_path, monkeypatch, runner, job_queue)
+
+    assert commands.count("helm") == 2
+    assert commands.count("curl") == 0
+    assert overrides["vietcalendar"]["values"]["image"] == "ghcr.io/vinhthang/vietcalendar:sha-1c48ccc"
+
+
+def test_worker_batch_reaches_the_same_state_as_one_job_at_a_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    jobs = [
+        _rollout("vietcalendar", "sha-old"),
+        {"kind": "gitops_sync"},
+        _rollout("collab-mcp", "v9.9.9"),
+        _rollout("vietcalendar", "sha-new"),
+        {"kind": "gitops_sync"},
+    ]
+    stale = {
+        "overrides": {
+            "review-server": {
+                "baseline_git_image": "ghcr.io/vinhthang/review-server:v0.0.1",
+                "values": {"image": {"tag": "v0.0.1", "digest": ""}},
+            }
+        }
+    }
+    results: list[dict[str, Any]] = []
+    batched = _FakeCommands()
+    for name, groups in (("batch", [jobs]), ("serial", [[job] for job in jobs])):
+        work = tmp_path / name
+        work.mkdir()
+        (work / "state.json").write_text(json.dumps(stale), encoding="utf-8")
+        for group in groups:
+            mod = _load_receiver()
+            monkeypatch.setattr(mod, "_utc_now_iso", lambda: "2027-01-01T00:00:00Z")
+            job_queue: queue.Queue[dict[str, Any]] = queue.Queue()
+            for job in group:
+                job_queue.put(job)
+            runner = batched if name == "batch" else _FakeCommands()
+            overrides = _run_worker(mod, work, monkeypatch, runner, job_queue)
+        results.append(overrides)
+
+    assert results[0] == results[1]
+    assert set(results[0]) == {"vietcalendar", "collab-mcp"}
+    assert results[0]["vietcalendar"]["values"]["image"].endswith(":sha-new")
+    assert [cmd[0] for cmd in batched.calls] == ["git", "helm", "curl"]
 
 
 def test_http_handler_routes_auth_and_size_limits() -> None:

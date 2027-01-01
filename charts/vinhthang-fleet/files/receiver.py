@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -27,6 +28,14 @@ DEFAULT_REPO_URL = "https://github.com/vinhthang/oci.git"
 DEFAULT_CLONE_DIR = "/tmp/vinhthang-fleet"
 DEFAULT_STATE_PATH = "/var/lib/gitops-webhook/state.json"
 DEFAULT_EDGE_SYNC_URL = "http://10.0.0.235:8999/"
+
+# Errors Helm returns when another process is writing the same release (ADR-0074).
+HELM_CONFLICT_MARKERS = (
+    "release: already exists",
+    "another operation (install/upgrade/rollback) is in progress",
+)
+HELM_CONFLICT_MAX_ATTEMPTS = 6
+HELM_CONFLICT_RETRY_SECONDS = 10.0
 
 ALLOWED_CUSTOM_SERVICES: dict[str, dict[str, str]] = {
     "vietcalendar": {"values_key": "vietcalendar", "mode": "scalar"},
@@ -400,8 +409,24 @@ def _default_run_cmd(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, capture_output=True, text=True, check=False)
 
 
-def run_reconcile_job(
-    job: dict[str, Any],
+def _helm_upgrade(cmd: list[str], runner: Callable[[list[str]], Any]) -> None:
+    """Run Helm, waiting out another writer that holds the release; any other failure is fatal."""
+    for attempt in range(1, HELM_CONFLICT_MAX_ATTEMPTS + 1):
+        proc = runner(cmd)
+        if proc.returncode == 0:
+            return
+        # Helm rejects both conflicts before it applies any manifest, so a rerun is safe.
+        conflict = any(marker in proc.stderr for marker in HELM_CONFLICT_MARKERS)
+        if not conflict or attempt == HELM_CONFLICT_MAX_ATTEMPTS:
+            raise RuntimeError(f"helm upgrade failed ({proc.returncode}): {proc.stderr}")
+        sys.stderr.write(
+            f"Helm release busy (attempt {attempt}/{HELM_CONFLICT_MAX_ATTEMPTS}): {proc.stderr.strip()}\n"
+        )
+        time.sleep(HELM_CONFLICT_RETRY_SECONDS)
+
+
+def run_reconcile_jobs(
+    jobs: list[dict[str, Any]],
     *,
     state_path: Path,
     repo_url: str,
@@ -410,7 +435,7 @@ def run_reconcile_job(
     run_cmd: Callable[[list[str]], Any] | None = None,
     now_fn: Callable[[], str] | None = None,
 ) -> dict[str, Any]:
-    """Clone vinhthang/oci, update/reconcile overrides, and execute Helm fleet upgrade."""
+    """Clone vinhthang/oci, apply every job to the overrides in order, and run one Helm fleet upgrade."""
     runner = run_cmd or _default_run_cmd
     now = now_fn or _utc_now_iso
 
@@ -423,21 +448,24 @@ def run_reconcile_job(
     baselines = read_baseline_service_images(chart_dir / "values.yaml")
     state = _load_state(state_path)
 
-    kind = job.get("kind")
-    if kind == "image_rollout":
-        svc = str(job["service"])
-        state.setdefault("overrides", {})[svc] = compute_service_override(
-            svc,
-            baselines.get(svc, ""),
-            str(job.get("tag") or ""),
-            str(job.get("digest") or ""),
-            str(job.get("source") or "deploy_api"),
-            now(),
-        )
-    elif kind == "gitops_sync":
-        state = reconcile_state_on_gitops_push(state, baselines)
-    else:
-        raise ValueError(f"Unknown reconcile job kind: {kind!r}")
+    edge_sync_needed = False
+    for job in jobs:
+        kind = job.get("kind")
+        if kind == "image_rollout":
+            svc = str(job["service"])
+            state.setdefault("overrides", {})[svc] = compute_service_override(
+                svc,
+                baselines.get(svc, ""),
+                str(job.get("tag") or ""),
+                str(job.get("digest") or ""),
+                str(job.get("source") or "deploy_api"),
+                now(),
+            )
+        elif kind == "gitops_sync":
+            state = reconcile_state_on_gitops_push(state, baselines)
+            edge_sync_needed = True
+        else:
+            raise ValueError(f"Unknown reconcile job kind: {kind!r}")
 
     helm_values = render_helm_overrides(state.get("overrides") or {})
     overrides_file: Path | None = None
@@ -448,15 +476,13 @@ def run_reconcile_job(
                 handle.write(json.dumps(helm_values, indent=2, sort_keys=True) + "\n")
             overrides_file = Path(tmp_name)
 
-        helm_proc = runner(
-            build_helm_upgrade_cmd(str(chart_dir), str(overrides_file) if overrides_file else None)
+        _helm_upgrade(
+            build_helm_upgrade_cmd(str(chart_dir), str(overrides_file) if overrides_file else None),
+            runner,
         )
-        if helm_proc.returncode != 0:
-            raise RuntimeError(f"helm upgrade failed ({helm_proc.returncode}): {helm_proc.stderr}")
-
         _save_state_atomic(state_path, state)
 
-        if kind == "gitops_sync" and edge_sync_url:
+        if edge_sync_needed and edge_sync_url:
             edge_proc = runner(["curl", "-fsS", "-X", "POST", edge_sync_url])
             if edge_proc.returncode != 0:
                 raise RuntimeError(
@@ -550,6 +576,16 @@ def create_webhook_app_handler(
     return WebhookHandler
 
 
+def _take_pending_jobs(job_queue: queue.Queue[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Block for one job, then take everything else already queued, oldest first."""
+    jobs = [job_queue.get()]
+    while True:
+        try:
+            jobs.append(job_queue.get_nowait())
+        except queue.Empty:
+            return jobs
+
+
 def _worker_loop(
     job_queue: queue.Queue[dict[str, Any]],
     *,
@@ -559,11 +595,12 @@ def _worker_loop(
     edge_sync_url: str,
 ) -> None:
     while True:
-        job = job_queue.get()
+        jobs = _take_pending_jobs(job_queue)
         try:
-            sys.stderr.write(f"Executing webhook reconcile job: {json.dumps(job, sort_keys=True)}\n")
-            run_reconcile_job(
-                job,
+            for job in jobs:
+                sys.stderr.write(f"Executing webhook reconcile job: {json.dumps(job, sort_keys=True)}\n")
+            run_reconcile_jobs(
+                jobs,
                 state_path=state_path,
                 repo_url=repo_url,
                 clone_dir=clone_dir,
@@ -575,7 +612,8 @@ def _worker_loop(
             sys.stderr.write(f"Reconcile failed fatally: {exc}\n")
             os._exit(1)
         finally:
-            job_queue.task_done()
+            for _ in jobs:
+                job_queue.task_done()
 
 
 def main() -> None:

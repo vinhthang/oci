@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+import pytest
 import yaml
 
 from conftest import CHARTS, CHARTS_DIR, load_chart_values
@@ -693,6 +694,33 @@ def test_forgejo_deployment_secret_hygiene_and_backup(
     )
 
 
+@pytest.mark.parametrize(
+    ("override", "expected"),
+    [("null", "false"), ("false", "false"), ("true", "true")],
+)
+def test_review_server_translate_agy_flag_fails_closed(override: str, expected: str) -> None:
+    proc = subprocess.run(
+        [
+            "helm",
+            "template",
+            "test",
+            str(CHARTS_DIR / "vinhthang-fleet"),
+            "--show-only",
+            "templates/apps/review-server.yaml",
+            "--set",
+            f"reviewServer.allowTranslateAgy={override}",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    deployment = next(
+        d for d in yaml.safe_load_all(proc.stdout) if isinstance(d, dict) and d.get("kind") == "Deployment"
+    )
+    env = {e["name"]: e.get("value") for e in deployment["spec"]["template"]["spec"]["containers"][0]["env"]}
+    assert env.get("ALLOW_TRANSLATE_AGY") == expected
+
+
 def test_review_server_v100_hardening_and_forgejo_integration(
     vinhthang_fleet_default_docs: list[dict[str, Any]],
 ) -> None:
@@ -748,6 +776,9 @@ def test_review_server_v100_hardening_and_forgejo_integration(
     assert (env_map.get("AGY_TURN_TIMEOUT_MS") or {}).get("value") == "300000"
     assert (env_map.get("AGY_MAX_TURN_DURATION_MS") or {}).get("value") == "420000"
     assert (env_map.get("AGY_STARTUP_TIMEOUT_MS") or {}).get("value") == "180000"
+    assert (env_map.get("ALLOW_TRANSLATE_AGY") or {}).get("value") == "true", (
+        "collab-mcp hard-codes engine='gemini' on /api/v1/translate; review-server returns 403 without this"
+    )
     proxy_ref = (env_map.get("PROXY_AUTH_SECRET") or {}).get("valueFrom", {}).get("secretKeyRef", {})
     assert proxy_ref.get("name") == "review-proxy-auth-secret"
     assert proxy_ref.get("key") == "PROXY_AUTH_SECRET"

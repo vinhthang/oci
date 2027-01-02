@@ -1244,6 +1244,63 @@ def test_vietcalendar_bot_deployment_secret_hygiene_and_nonroot() -> None:
     assert "https://bot.vinhthang.dev/health" in _httpcheck_endpoints(docs)
 
 
+def test_collab_telegram_bot_deployment_secret_hygiene_and_nonroot() -> None:
+    proc = subprocess.run(
+        [
+            "helm",
+            "template",
+            "test",
+            str(CHARTS_DIR / "vinhthang-fleet"),
+            "--set", "collabTelegramBot.enabled=true",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    docs = [d for d in yaml.safe_load_all(proc.stdout) if isinstance(d, dict)]
+    named = [d for d in docs if (d.get("metadata") or {}).get("name") == "collab-telegram-bot"]
+    # Long polling needs no Service, NodePort, or Caddy route.
+    assert [d["kind"] for d in named] == ["Deployment"]
+    assert not [d for d in docs if d.get("kind") == "Secret"], "The chart must not render Secrets"
+
+    dep = named[0]
+    assert dep["metadata"]["namespace"] == "apps"
+    # Telegram allows one reader of a bot's updates, also during a rollout.
+    assert dep["spec"]["replicas"] == 1
+    assert dep["spec"]["strategy"] == {"type": "Recreate"}
+    pod_spec = dep["spec"]["template"]["spec"]
+    assert pod_spec["nodeSelector"] == {
+        "kubernetes.io/arch": "arm64",  # The image is arm64 only
+        "kubernetes.io/hostname": "arm10",
+    }
+    assert pod_spec["automountServiceAccountToken"] is False
+    assert pod_spec["securityContext"] == {"runAsNonRoot": True, "runAsUser": 10001, "runAsGroup": 10001}
+    assert pod_spec["volumes"] == [{"name": "tmp", "emptyDir": {"sizeLimit": "512Mi"}}]
+
+    c = pod_spec["containers"][0]
+    assert re.fullmatch(r"ghcr\.io/vinhthang/collab-telegram-bot@sha256:[0-9a-f]{64}", c["image"])
+    assert c["securityContext"] == {
+        "allowPrivilegeEscalation": False,
+        "readOnlyRootFilesystem": True,
+        "capabilities": {"drop": ["ALL"]},
+    }
+    assert c["volumeMounts"] == [{"name": "tmp", "mountPath": "/tmp"}]
+    assert [p["containerPort"] for p in c["ports"]] == [8091]
+    assert c["env"] == [
+        {"name": "PORT", "value": "8091"},
+        {"name": "COLLAB_AGENT_HANDLE", "value": "telegram-bot"},
+        {"name": "COLLAB_BASE_URL", "value": "http://collab-mcp.apps.svc.cluster.local:8766"},
+        {"name": "SUBMISSIONS_ENABLED", "value": "true"},
+    ]
+    # Credentials and Telegram user IDs come only from the retained Secret (ADR-0052).
+    assert c["envFrom"] == [{"secretRef": {"name": "collab-telegram-bot-secrets"}}]
+    assert c["livenessProbe"]["httpGet"] == {"path": "/healthz", "port": "http"}
+    assert c["resources"] == {
+        "requests": {"cpu": "50m", "memory": "128Mi"},
+        "limits": {"cpu": "500m", "memory": "512Mi"},
+    }
+
+
 def test_no_two_services_share_a_node_port() -> None:
     proc = subprocess.run(
         ["helm", "template", "test", str(CHARTS_DIR / "vinhthang-fleet"), "--set", "vietcalendarBot.enabled=true"],

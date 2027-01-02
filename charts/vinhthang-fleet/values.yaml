@@ -683,6 +683,28 @@ vietcalendarBot:
     limits:
       memory: 128Mi
 
+collabTelegramBot:
+  enabled: false # Needs the retained Secret (ADR-0075)
+  namespace: apps
+  port: 8091 # Only /healthz; the bot uses long polling
+  nodeSelector: arm10
+  agentHandle: "telegram-bot" # Handle of COLLAB_AGENT_KEY in collab-mcp
+  collabBaseUrl: "http://collab-mcp.apps.svc.cluster.local:8766"
+  submissionsEnabled: true
+  existingSecret: "collab-telegram-bot-secrets"
+  image:
+    repository: ghcr.io/vinhthang/collab-telegram-bot
+    tag: "0.1.0"
+    digest: sha256:45cdd39930d7f3a2a29ca1ce93087ac053b5c45bd0ee596fabcd6c9e0d99b9ab
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
 stalwart:
   enabled: true
   namespace: apps

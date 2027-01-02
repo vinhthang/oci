@@ -89,6 +89,7 @@ graph TD
 | **Stalwart Mail & DAV** | [`mail.vinhthang.dev`](https://mail.vinhthang.dev) | Google SSO `/admin` + public ACME/JMAP/DAV + HAProxy `PROXY-v2` L4 (`25/465/587/993`) ([Setup Guide](docs/mail-server-setup.md)) | `30019` (`:8090`), `30020–30023` | `arm10` |
 | **SnappyMail Webmail** | [`webmail.vinhthang.dev`](https://webmail.vinhthang.dev) | Google SSO (`sso_auth`) + mailbox IMAP/SMTP | `30024` (`:8888`) | `arm10` |
 | **VietCalendar Bot** | [`bot.vinhthang.dev`](https://bot.vinhthang.dev/health) | Bearer token (MCP + REST) + Telegram webhook secret ([ADR-0073](docs/adr/0073-deploy-vietcalendar-bot-telegram-mcp-bridge.md)) | `30025` (`:8089`) | `arm10` |
+| **Collab Telegram Bot** | [`@dich_sach_bot`](https://t.me/dich_sach_bot) | Telegram long polling, no ingress; disabled until its Secret exists ([ADR-0075](docs/adr/0075-deploy-collab-telegram-bot.md)) | None (`:8091` `/healthz`) | `arm10` |
 | **Hugo Tech Blog** | [`vinhthang.dev`](https://vinhthang.dev) | Public dual-edge static CDN | Caddy file server | `amd10` / `gce10` |
 | **AdGuard Home** | [`adguard.vinhthang.dev`](https://adguard.vinhthang.dev) | Google SSO dashboard + DoH/DoT (`:853`) | `127.0.0.1:3000` | `amd10` |
 | **Web Reader** | [`reader.vinhthang.dev`](https://reader.vinhthang.dev) | Public edge proxy over WireGuard | `10.10.0.4:3000` | Standalone |
@@ -108,7 +109,7 @@ charts/vinhthang-fleet/
 └── templates/
     ├── namespaces.yaml          # Kept across upgrades (helm.sh/resource-policy: keep)
     ├── ai/                      # anythingllm, anythingllm-indexer-cron, openviking, weaviate
-    ├── apps/                    # filebrowser, memos, navidrome, review-server, umami, vaultwarden, vietcalendar, vietcalendar-bot
+    ├── apps/                    # collab-telegram-bot, filebrowser, memos, navidrome, review-server, umami, vaultwarden, vietcalendar, vietcalendar-bot
     ├── data/                    # postgres, mongodb, redis*, pulsar-pvs, qa-fed-shared-datastores
     ├── observability/           # attention-metrics-server, grafana, grafana-alert-rules, otel-collector, vector, victoria*
     ├── operators/               # psmdb-operator, redis-operator

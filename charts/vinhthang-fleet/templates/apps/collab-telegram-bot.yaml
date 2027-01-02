@@ -1,0 +1,75 @@
+{{- if .Values.collabTelegramBot.enabled }}
+{{- $port := .Values.collabTelegramBot.port | default 8091 }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: collab-telegram-bot
+  namespace: {{ .Values.collabTelegramBot.namespace | default "apps" }}
+  labels:
+    app: collab-telegram-bot
+spec:
+  # Telegram allows one reader of a bot's updates, so there is never a second pod, not even during a rollout.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: collab-telegram-bot
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: collab-telegram-bot
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/arch: arm64
+        kubernetes.io/hostname: {{ .Values.collabTelegramBot.nodeSelector | default .Values.global.armNodeHostname }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: collab-telegram-bot
+          image: "{{ .Values.collabTelegramBot.image.repository }}{{- if .Values.collabTelegramBot.image.digest }}@{{ .Values.collabTelegramBot.image.digest }}{{- else }}:{{ .Values.collabTelegramBot.image.tag }}{{- end }}"
+          imagePullPolicy: {{ .Values.collabTelegramBot.image.pullPolicy | default "IfNotPresent" }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - containerPort: {{ $port }}
+              name: http
+          env:
+            - name: PORT
+              value: {{ $port | quote }}
+            - name: COLLAB_AGENT_HANDLE
+              value: {{ .Values.collabTelegramBot.agentHandle | quote }}
+            - name: COLLAB_BASE_URL
+              value: {{ .Values.collabTelegramBot.collabBaseUrl | quote }}
+            - name: SUBMISSIONS_ENABLED
+              value: {{ .Values.collabTelegramBot.submissionsEnabled | quote }}
+          # TELEGRAM_BOT_TOKEN, COLLAB_AGENT_KEY and DATABASE_URL are required; BLOCKED_TG_USER_IDS is optional.
+          envFrom:
+            - secretRef:
+                name: {{ .Values.collabTelegramBot.existingSecret | default "collab-telegram-bot-secrets" }}
+          # Fails when the bot stops reading updates from Telegram.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            {{- toYaml .Values.collabTelegramBot.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
+{{- end }}
